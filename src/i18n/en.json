@@ -1,0 +1,25 @@
+{
+  "appTitle": "InvestMap CAP",
+  "appSubtitle": "Chicago Metro Investment Map",
+  "clickPrompt": "Click a census tract on the map to see its details.",
+  "panel": {
+    "title": "Tract Details",
+    "tractId": "Tract ID",
+    "county": "County",
+    "demographicsTitle": "Demographics",
+    "medianHouseholdIncome": "Median Household Income",
+    "pctOwnerOccupied": "Owner-Occupied",
+    "pctVacant": "Vacant",
+    "totalPopulation": "Total Population",
+    "pctHispanicLatino": "Hispanic / Latino",
+    "loadingDemographics": "Loading demographics...",
+    "demographicsUnavailable": "Demographics not loaded for this tract yet.",
+    "notAvailable": "N/A",
+    "sourceLabel": "Source"
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "spanish": "Spanish"
+  }
+}

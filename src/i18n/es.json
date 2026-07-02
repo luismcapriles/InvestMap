@@ -1,0 +1,25 @@
+{
+  "appTitle": "InvestMap CAP",
+  "appSubtitle": "Mapa de Inversión del Área Metropolitana de Chicago",
+  "clickPrompt": "Haga clic en un sector censal del mapa para ver sus detalles.",
+  "panel": {
+    "title": "Detalles del Sector",
+    "tractId": "ID del Sector",
+    "county": "Condado",
+    "demographicsTitle": "Demografía",
+    "medianHouseholdIncome": "Ingreso Familiar Medio",
+    "pctOwnerOccupied": "Ocupado por Propietario",
+    "pctVacant": "Vacante",
+    "totalPopulation": "Población Total",
+    "pctHispanicLatino": "Hispano / Latino",
+    "loadingDemographics": "Cargando datos demográficos...",
+    "demographicsUnavailable": "Los datos demográficos aún no se han cargado para este sector.",
+    "notAvailable": "N/D",
+    "sourceLabel": "Fuente"
+  },
+  "language": {
+    "label": "Idioma",
+    "english": "Inglés",
+    "spanish": "Español"
+  }
+}
