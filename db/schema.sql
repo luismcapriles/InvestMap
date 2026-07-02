@@ -25,7 +25,25 @@ CREATE TABLE IF NOT EXISTS acs_demographics (
   pct_vacant NUMERIC,
   total_population INTEGER,
   pct_hispanic_latino NUMERIC,
+  median_home_value INTEGER,
+  median_gross_rent INTEGER,
+  -- Population change vs. the preceding NON-OVERLAPPING ACS 5-year vintage
+  -- (e.g. current 2020-2024 vs. prior 2015-2019), per Census Bureau guidance
+  -- against comparing overlapping 5-year periods. population_change_vintage
+  -- records which prior period was actually used, or is null if that period
+  -- wasn't available for this tract (e.g. redrawn tract boundaries).
+  population_change INTEGER,
+  pct_population_change NUMERIC,
+  population_change_vintage TEXT,
   acs_vintage TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT 'U.S. Census Bureau, American Community Survey 5-Year Estimates',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Adds the Phase 3a columns above to a database that already ran the Phase 2
+-- version of this file (CREATE TABLE IF NOT EXISTS is a no-op there).
+ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS median_home_value INTEGER;
+ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS median_gross_rent INTEGER;
+ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS population_change INTEGER;
+ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS pct_population_change NUMERIC;
+ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS population_change_vintage TEXT;

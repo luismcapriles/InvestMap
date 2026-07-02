@@ -10,6 +10,11 @@ interface DemographicsRow {
   pct_vacant: string | null;
   total_population: number | null;
   pct_hispanic_latino: string | null;
+  median_home_value: number | null;
+  median_gross_rent: number | null;
+  population_change: number | null;
+  pct_population_change: string | null;
+  population_change_vintage: string | null;
   acs_vintage: string;
   source: string;
 }
@@ -22,7 +27,9 @@ export async function GET(
 
   const rows = await query<DemographicsRow>(
     `SELECT geoid, median_household_income, pct_owner_occupied, pct_vacant,
-            total_population, pct_hispanic_latino, acs_vintage, source
+            total_population, pct_hispanic_latino, median_home_value, median_gross_rent,
+            population_change, pct_population_change, population_change_vintage,
+            acs_vintage, source
      FROM acs_demographics
      WHERE geoid = $1`,
     [geoid]
@@ -44,6 +51,12 @@ export async function GET(
     totalPopulation: row.total_population,
     pctHispanicLatino:
       row.pct_hispanic_latino === null ? null : Number(row.pct_hispanic_latino),
+    medianHomeValue: row.median_home_value,
+    medianGrossRent: row.median_gross_rent,
+    populationChange: row.population_change,
+    pctPopulationChange:
+      row.pct_population_change === null ? null : Number(row.pct_population_change),
+    populationChangeVintage: row.population_change_vintage,
     acsVintage: row.acs_vintage,
     source: row.source,
   });

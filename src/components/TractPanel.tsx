@@ -15,6 +15,11 @@ interface Demographics {
   pctVacant: number | null;
   totalPopulation: number | null;
   pctHispanicLatino: number | null;
+  medianHomeValue: number | null;
+  medianGrossRent: number | null;
+  populationChange: number | null;
+  pctPopulationChange: number | null;
+  populationChangeVintage: string | null;
   acsVintage: string;
   source: string;
 }
@@ -41,6 +46,16 @@ function formatPercent(value: number | null, notAvailable: string): string {
 function formatNumber(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return value.toLocaleString("en-US");
+}
+
+function formatPopulationChange(
+  change: number | null,
+  pctChange: number | null,
+  notAvailable: string
+): string {
+  if (change === null || pctChange === null) return notAvailable;
+  const sign = change >= 0 ? "+" : "";
+  return `${sign}${change.toLocaleString("en-US")} (${sign}${pctChange.toFixed(1)}%)`;
 }
 
 export default function TractPanel({ selectedTract }: TractPanelProps) {
@@ -144,6 +159,33 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                     <dt className="text-xs text-slate-400">{t("panel.pctHispanicLatino")}</dt>
                     <dd className="text-lg text-slate-100">
                       {formatPercent(currentResult.data.pctHispanicLatino, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.medianHomeValue")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatCurrency(currentResult.data.medianHomeValue, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.medianGrossRent")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatCurrency(currentResult.data.medianGrossRent, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.populationChange")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatPopulationChange(
+                        currentResult.data.populationChange,
+                        currentResult.data.pctPopulationChange,
+                        na
+                      )}
+                      {currentResult.data.populationChangeVintage && (
+                        <span className="block text-xs text-slate-500">
+                          {t("panel.populationChangeVsLabel")} {currentResult.data.populationChangeVintage}
+                        </span>
+                      )}
                     </dd>
                   </div>
                 </dl>
