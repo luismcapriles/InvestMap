@@ -6,6 +6,14 @@
     "title": "Tract Details",
     "tractId": "Tract ID",
     "county": "County",
+    "opportunityZoneTitle": "Opportunity Zone",
+    "opportunityZone": {
+      "yes": "Yes",
+      "no": "No",
+      "uncertain": "Uncertain"
+    },
+    "loadingOpportunityZone": "Loading Opportunity Zone status...",
+    "opportunityZoneUnavailable": "Opportunity Zone status not loaded for this tract yet.",
     "demographicsTitle": "Demographics",
     "medianHouseholdIncome": "Median Household Income",
     "pctOwnerOccupied": "Owner-Occupied",
@@ -18,6 +26,11 @@
     "populationChangeVsLabel": "vs.",
     "loadingDemographics": "Loading demographics...",
     "demographicsUnavailable": "Demographics not loaded for this tract yet.",
+    "railAccessTitle": "Rail Transit Access",
+    "nearestRailStation": "Nearest Rail Station",
+    "stationsWithin1Mile": "Stations Within 1 Mile",
+    "loadingRailAccess": "Loading rail access...",
+    "railAccessUnavailable": "Rail access data not loaded for this tract yet.",
     "notAvailable": "N/A",
     "sourceLabel": "Source"
   },

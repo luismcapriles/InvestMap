@@ -6,6 +6,14 @@
     "title": "Detalles del Sector",
     "tractId": "ID del Sector",
     "county": "Condado",
+    "opportunityZoneTitle": "Zona de Oportunidad",
+    "opportunityZone": {
+      "yes": "Sí",
+      "no": "No",
+      "uncertain": "Incierto"
+    },
+    "loadingOpportunityZone": "Cargando estado de Zona de Oportunidad...",
+    "opportunityZoneUnavailable": "El estado de Zona de Oportunidad aún no se ha cargado para este sector.",
     "demographicsTitle": "Demografía",
     "medianHouseholdIncome": "Ingreso Familiar Medio",
     "pctOwnerOccupied": "Ocupado por Propietario",
@@ -18,6 +26,11 @@
     "populationChangeVsLabel": "vs.",
     "loadingDemographics": "Cargando datos demográficos...",
     "demographicsUnavailable": "Los datos demográficos aún no se han cargado para este sector.",
+    "railAccessTitle": "Acceso al Tren",
+    "nearestRailStation": "Estación de Tren Más Cercana",
+    "stationsWithin1Mile": "Estaciones en 1 Milla",
+    "loadingRailAccess": "Cargando acceso al tren...",
+    "railAccessUnavailable": "Los datos de acceso al tren aún no se han cargado para este sector.",
     "notAvailable": "N/D",
     "sourceLabel": "Fuente"
   },

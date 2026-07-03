@@ -47,3 +47,45 @@ ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS median_gross_rent INTEGER;
 ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS population_change INTEGER;
 ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS pct_population_change NUMERIC;
 ALTER TABLE acs_demographics ADD COLUMN IF NOT EXISTS population_change_vintage TEXT;
+
+-- Layer 2: Opportunity Zone designation, one row per tract, keyed by GEOID.
+-- The official designation list is defined on 2010 tract boundaries; ours are
+-- 2020 boundaries. 'status' is 'yes'/'no' only where a 2020 tract maps
+-- cleanly to a single 2010 tract (see loaders/opportunity-zones.ts for the
+-- exact rule); otherwise it's 'uncertain' rather than a guess.
+CREATE TABLE IF NOT EXISTS opportunity_zones (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  status TEXT NOT NULL CHECK (status IN ('yes', 'no', 'uncertain')),
+  matched_2010_tract_geoid TEXT,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 3: rail station point locations (CTA 'L' + Metra). Not tract-keyed —
+-- this is the reference layer that "nearest X" spatial metrics measure
+-- against (see src/lib/spatial.ts). All rail stations are loaded regardless
+-- of county, since a tract's nearest station may sit just outside our five
+-- counties.
+CREATE TABLE IF NOT EXISTS rail_stations (
+  id TEXT PRIMARY KEY,
+  agency TEXT NOT NULL,
+  name TEXT NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS rail_stations_geom_idx ON rail_stations USING GIST (geom);
+
+-- Layer 3b: per-tract rail access, keyed by GEOID. Distance/count are
+-- measured from each tract's centroid via the reusable
+-- computeNearestPointLayer() helper — the same helper (and this same table
+-- shape) applies to later "nearest X" layers like hospitals or grocery.
+CREATE TABLE IF NOT EXISTS rail_access (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  nearest_station_id TEXT REFERENCES rail_stations(id),
+  nearest_station_distance_miles NUMERIC,
+  stations_within_1mi INTEGER,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useTractLayer } from "@/hooks/useTractLayer";
 import type { SelectedTract } from "./MapView";
 
 interface TractPanelProps {
@@ -24,10 +24,21 @@ interface Demographics {
   source: string;
 }
 
-type FetchResult =
-  | { geoid: string; status: "loaded"; data: Demographics }
-  | { geoid: string; status: "unavailable" }
-  | { geoid: string; status: "error" };
+interface OpportunityZone {
+  geoid: string;
+  status: "yes" | "no" | "uncertain";
+  matched2010TractGeoid: string | null;
+  source: string;
+}
+
+interface RailAccess {
+  geoid: string;
+  nearestStationDistanceMiles: number | null;
+  stationsWithin1Mile: number | null;
+  nearestStationName: string | null;
+  nearestStationAgency: string | null;
+  source: string;
+}
 
 function formatCurrency(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
@@ -58,43 +69,32 @@ function formatPopulationChange(
   return `${sign}${change.toLocaleString("en-US")} (${sign}${pctChange.toFixed(1)}%)`;
 }
 
+function formatNearestStation(
+  distanceMiles: number | null,
+  name: string | null,
+  agency: string | null,
+  notAvailable: string
+): string {
+  if (distanceMiles === null) return notAvailable;
+  const label = name ? ` — ${name}${agency ? ` (${agency})` : ""}` : "";
+  return `${distanceMiles.toFixed(1)} mi${label}`;
+}
+
 export default function TractPanel({ selectedTract }: TractPanelProps) {
   const { t } = useLanguage();
-  const [result, setResult] = useState<FetchResult | null>(null);
+  const geoid = selectedTract?.geoid ?? null;
 
-  useEffect(() => {
-    if (!selectedTract) return;
-
-    let cancelled = false;
-    const geoid = selectedTract.geoid;
-
-    fetch(`/api/tracts/${geoid}/demographics`)
-      .then(async (res) => {
-        if (cancelled) return;
-        if (res.status === 404) {
-          setResult({ geoid, status: "unavailable" });
-          return;
-        }
-        if (!res.ok) {
-          setResult({ geoid, status: "error" });
-          return;
-        }
-        const data = (await res.json()) as Demographics;
-        setResult({ geoid, status: "loaded", data });
-      })
-      .catch(() => {
-        if (!cancelled) setResult({ geoid, status: "error" });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedTract]);
+  const demographics = useTractLayer<Demographics>(
+    geoid ? `/api/tracts/${geoid}/demographics` : null
+  );
+  const opportunityZone = useTractLayer<OpportunityZone>(
+    geoid ? `/api/tracts/${geoid}/opportunity-zone` : null
+  );
+  const railAccess = useTractLayer<RailAccess>(
+    geoid ? `/api/tracts/${geoid}/rail-access` : null
+  );
 
   const na = t("panel.notAvailable");
-  const currentResult =
-    selectedTract && result?.geoid === selectedTract.geoid ? result : null;
-  const isLoading = selectedTract !== null && currentResult === null;
 
   return (
     <aside className="flex h-full w-full flex-col gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900/95 p-5 text-slate-100">
@@ -117,16 +117,89 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
 
           <div className="border-t border-slate-800 pt-4">
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {t("panel.opportunityZoneTitle")}
+            </h3>
+
+            {opportunityZone.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingOpportunityZone")}</p>
+            )}
+            {(opportunityZone.result?.status === "unavailable" ||
+              opportunityZone.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.opportunityZoneUnavailable")}</p>
+            )}
+            {opportunityZone.result?.status === "loaded" && (
+              <>
+                <span
+                  className={`inline-block rounded-md px-3 py-1 text-sm font-semibold ${
+                    opportunityZone.result.data.status === "yes"
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : opportunityZone.result.data.status === "no"
+                        ? "bg-slate-700 text-slate-300"
+                        : "bg-amber-500/20 text-amber-300"
+                  }`}
+                >
+                  {t(`panel.opportunityZone.${opportunityZone.result.data.status}`)}
+                </span>
+                <p className="mt-2 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {opportunityZone.result.data.source}
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="border-t border-slate-800 pt-4">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {t("panel.railAccessTitle")}
+            </h3>
+
+            {railAccess.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingRailAccess")}</p>
+            )}
+            {(railAccess.result?.status === "unavailable" ||
+              railAccess.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.railAccessUnavailable")}</p>
+            )}
+            {railAccess.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.nearestRailStation")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatNearestStation(
+                        railAccess.result.data.nearestStationDistanceMiles,
+                        railAccess.result.data.nearestStationName,
+                        railAccess.result.data.nearestStationAgency,
+                        na
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.stationsWithin1Mile")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatNumber(railAccess.result.data.stationsWithin1Mile, na)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {railAccess.result.data.source}
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="border-t border-slate-800 pt-4">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
               {t("panel.demographicsTitle")}
             </h3>
 
-            {isLoading && (
+            {demographics.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingDemographics")}</p>
             )}
-            {currentResult?.status === "unavailable" || currentResult?.status === "error" ? (
+            {(demographics.result?.status === "unavailable" ||
+              demographics.result?.status === "error") && (
               <p className="text-sm text-slate-400">{t("panel.demographicsUnavailable")}</p>
-            ) : null}
-            {currentResult?.status === "loaded" && (
+            )}
+            {demographics.result?.status === "loaded" && (
               <>
                 <dl className="flex flex-col gap-3">
                   <div>
@@ -134,64 +207,65 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                       {t("panel.medianHouseholdIncome")}
                     </dt>
                     <dd className="text-lg text-slate-100">
-                      {formatCurrency(currentResult.data.medianHouseholdIncome, na)}
+                      {formatCurrency(demographics.result.data.medianHouseholdIncome, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.pctOwnerOccupied")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatPercent(currentResult.data.pctOwnerOccupied, na)}
+                      {formatPercent(demographics.result.data.pctOwnerOccupied, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.pctVacant")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatPercent(currentResult.data.pctVacant, na)}
+                      {formatPercent(demographics.result.data.pctVacant, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.totalPopulation")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatNumber(currentResult.data.totalPopulation, na)}
+                      {formatNumber(demographics.result.data.totalPopulation, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.pctHispanicLatino")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatPercent(currentResult.data.pctHispanicLatino, na)}
+                      {formatPercent(demographics.result.data.pctHispanicLatino, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.medianHomeValue")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatCurrency(currentResult.data.medianHomeValue, na)}
+                      {formatCurrency(demographics.result.data.medianHomeValue, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.medianGrossRent")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatCurrency(currentResult.data.medianGrossRent, na)}
+                      {formatCurrency(demographics.result.data.medianGrossRent, na)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-slate-400">{t("panel.populationChange")}</dt>
                     <dd className="text-lg text-slate-100">
                       {formatPopulationChange(
-                        currentResult.data.populationChange,
-                        currentResult.data.pctPopulationChange,
+                        demographics.result.data.populationChange,
+                        demographics.result.data.pctPopulationChange,
                         na
                       )}
-                      {currentResult.data.populationChangeVintage && (
+                      {demographics.result.data.populationChangeVintage && (
                         <span className="block text-xs text-slate-500">
-                          {t("panel.populationChangeVsLabel")} {currentResult.data.populationChangeVintage}
+                          {t("panel.populationChangeVsLabel")}{" "}
+                          {demographics.result.data.populationChangeVintage}
                         </span>
                       )}
                     </dd>
                   </div>
                 </dl>
                 <p className="mt-4 text-xs text-slate-500">
-                  {t("panel.sourceLabel")}: {currentResult.data.source} (
-                  {currentResult.data.acsVintage})
+                  {t("panel.sourceLabel")}: {demographics.result.data.source} (
+                  {demographics.result.data.acsVintage})
                 </p>
               </>
             )}
