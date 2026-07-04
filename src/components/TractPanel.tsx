@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useTractLayer } from "@/hooks/useTractLayer";
+import InfoButton from "./InfoButton";
 import type { SelectedTract } from "./MapView";
 
 interface TractPanelProps {
@@ -28,7 +29,16 @@ interface OpportunityZone {
   geoid: string;
   status: "yes" | "no" | "uncertain";
   matched2010TractGeoid: string | null;
+  vintage: string | null;
   source: string;
+  sourceKind: string | null;
+  coverageDate: string | null;
+}
+
+interface RailStationSummary {
+  id: string;
+  name: string;
+  agency: string;
 }
 
 interface RailAccess {
@@ -37,6 +47,7 @@ interface RailAccess {
   stationsWithin1Mile: number | null;
   nearestStationName: string | null;
   nearestStationAgency: string | null;
+  stationsInTract: RailStationSummary[];
   source: string;
 }
 
@@ -69,15 +80,14 @@ function formatPopulationChange(
   return `${sign}${change.toLocaleString("en-US")} (${sign}${pctChange.toFixed(1)}%)`;
 }
 
-function formatNearestStation(
-  distanceMiles: number | null,
-  name: string | null,
-  agency: string | null,
-  notAvailable: string
-): string {
+function formatMiles(distanceMiles: number | null, notAvailable: string): string {
   if (distanceMiles === null) return notAvailable;
-  const label = name ? ` — ${name}${agency ? ` (${agency})` : ""}` : "";
-  return `${distanceMiles.toFixed(1)} mi${label}`;
+  return `${distanceMiles.toFixed(1)} mi`;
+}
+
+function formatStationName(name: string | null, agency: string | null): string {
+  if (!name) return "";
+  return agency ? `${name} (${agency})` : name;
 }
 
 export default function TractPanel({ selectedTract }: TractPanelProps) {
@@ -116,8 +126,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
           </dl>
 
           <div className="border-t border-slate-800 pt-4">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+            <h3 className="mb-3 flex items-center text-sm font-semibold uppercase tracking-wide text-slate-400">
               {t("panel.opportunityZoneTitle")}
+              <InfoButton textKey="info.opportunityZone" />
             </h3>
 
             {opportunityZone.isLoading && (
@@ -140,8 +151,22 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                 >
                   {t(`panel.opportunityZone.${opportunityZone.result.data.status}`)}
                 </span>
-                <p className="mt-2 text-xs text-slate-500">
-                  {t("panel.sourceLabel")}: {opportunityZone.result.data.source}
+                {opportunityZone.result.data.coverageDate ? (
+                  <p className="mt-2 text-xs text-slate-500">
+                    {t("panel.opportunityZoneVintageText", {
+                      coverageDate: opportunityZone.result.data.coverageDate,
+                    })}
+                  </p>
+                ) : (
+                  opportunityZone.result.data.vintage && (
+                    <p className="mt-2 text-xs text-slate-500">{opportunityZone.result.data.vintage}</p>
+                  )
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}:{" "}
+                  {opportunityZone.result.data.sourceKind
+                    ? t(`panel.opportunityZoneSourceKind.${opportunityZone.result.data.sourceKind}`)
+                    : opportunityZone.result.data.source}
                 </p>
               </>
             )}
@@ -163,14 +188,31 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
               <>
                 <dl className="flex flex-col gap-3">
                   <div>
-                    <dt className="text-xs text-slate-400">{t("panel.nearestRailStation")}</dt>
+                    <dt className="text-xs text-slate-400">{t("panel.stationsInTract")}</dt>
+                    {railAccess.result.data.stationsInTract.length > 0 ? (
+                      <dd className="text-lg text-slate-100">
+                        <ul className="flex flex-col gap-0.5">
+                          {railAccess.result.data.stationsInTract.map((station) => (
+                            <li key={station.id}>{formatStationName(station.name, station.agency)}</li>
+                          ))}
+                        </ul>
+                      </dd>
+                    ) : (
+                      <dd className="text-sm text-slate-100">
+                        <p className="text-slate-400">{t("panel.noStationsInTract")}</p>
+                        <p className="text-lg">
+                          {formatStationName(
+                            railAccess.result.data.nearestStationName,
+                            railAccess.result.data.nearestStationAgency
+                          ) || na}
+                        </p>
+                      </dd>
+                    )}
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.nearestStationDistance")}</dt>
                     <dd className="text-lg text-slate-100">
-                      {formatNearestStation(
-                        railAccess.result.data.nearestStationDistanceMiles,
-                        railAccess.result.data.nearestStationName,
-                        railAccess.result.data.nearestStationAgency,
-                        na
-                      )}
+                      {formatMiles(railAccess.result.data.nearestStationDistanceMiles, na)}
                     </dd>
                   </div>
                   <div>

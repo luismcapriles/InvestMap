@@ -57,9 +57,25 @@ CREATE TABLE IF NOT EXISTS opportunity_zones (
   geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
   status TEXT NOT NULL CHECK (status IN ('yes', 'no', 'uncertain')),
   matched_2010_tract_geoid TEXT,
+  -- vintage/source below are plain-English sentences, kept for anyone
+  -- querying the database directly. The app itself displays translated
+  -- text built from source_kind + coverage_date (see the panel component
+  -- and src/i18n) so the UI actually changes with the language toggle.
+  vintage TEXT,
   source TEXT NOT NULL,
+  -- 'hud' (primary) or 'cdfiFallback' — which source this run actually used;
+  -- keys into panel.opportunityZoneSourceKind in en.json/es.json.
+  source_kind TEXT,
+  -- Coverage date as reported by the source (e.g. "12/2019"). Not
+  -- translated (it's a date, not prose) — interpolated into
+  -- panel.opportunityZoneVintageText.
+  coverage_date TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS vintage TEXT;
+ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS source_kind TEXT;
+ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS coverage_date TEXT;
 
 -- Layer 3: rail station point locations (CTA 'L' + Metra). Not tract-keyed —
 -- this is the reference layer that "nearest X" spatial metrics measure

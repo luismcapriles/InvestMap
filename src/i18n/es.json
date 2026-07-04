@@ -14,6 +14,11 @@
     },
     "loadingOpportunityZone": "Cargando estado de Zona de Oportunidad...",
     "opportunityZoneUnavailable": "El estado de Zona de Oportunidad aún no se ha cargado para este sector.",
+    "opportunityZoneVintageText": "Designaciones de Zona de Oportunidad de 2018 (\"OZ 1.0\") — datos de la fuente al {coverageDate}, vigentes hasta el 31 de diciembre de 2026 — se espera que una nueva ronda \"OZ 2.0\" entre en vigor el 1 de enero de 2027, aún no reflejada en esta fuente",
+    "opportunityZoneSourceKind": {
+      "hud": "Departamento de Vivienda y Desarrollo Urbano de EE. UU. (HUD), servicio oficial ArcGIS de Zonas de Oportunidad",
+      "cdfiFallback": "Departamento del Tesoro de EE. UU., Fondo CDFI — Zonas de Oportunidad Calificadas Designadas (fuente de respaldo; el servicio en vivo de HUD no estaba disponible)"
+    },
     "demographicsTitle": "Demografía",
     "medianHouseholdIncome": "Ingreso Familiar Medio",
     "pctOwnerOccupied": "Ocupado por Propietario",
@@ -27,7 +32,9 @@
     "loadingDemographics": "Cargando datos demográficos...",
     "demographicsUnavailable": "Los datos demográficos aún no se han cargado para este sector.",
     "railAccessTitle": "Acceso al Tren",
-    "nearestRailStation": "Estación de Tren Más Cercana",
+    "stationsInTract": "Estaciones de Tren en Este Sector",
+    "noStationsInTract": "No hay estaciones directamente en este sector. La más cercana:",
+    "nearestStationDistance": "Distancia a la Estación Más Cercana",
     "stationsWithin1Mile": "Estaciones en 1 Milla",
     "loadingRailAccess": "Cargando acceso al tren...",
     "railAccessUnavailable": "Los datos de acceso al tren aún no se han cargado para este sector.",
@@ -38,5 +45,9 @@
     "label": "Idioma",
     "english": "Inglés",
     "spanish": "Español"
+  },
+  "info": {
+    "buttonLabel": "Más información",
+    "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente."
   }
 }

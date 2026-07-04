@@ -12,6 +12,12 @@ interface RailAccessRow {
   source: string;
 }
 
+interface StationInTractRow {
+  id: string;
+  name: string;
+  agency: string;
+}
+
 export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/tracts/[geoid]/rail-access">
@@ -35,6 +41,19 @@ export async function GET(
     );
   }
 
+  // Live point-in-polygon lookup: every rail station whose point falls
+  // inside this specific tract's boundary. Cheap enough per-request (one
+  // tract, a few hundred stations, both sides spatially indexed) that it
+  // doesn't need its own precomputed table like the nearest-distance metric.
+  const stationsInTract = await query<StationInTractRow>(
+    `SELECT rs.id, rs.name, rs.agency
+     FROM rail_stations rs
+     JOIN tracts t ON t.geoid = $1
+     WHERE ST_Contains(t.geom, rs.geom)
+     ORDER BY rs.name`,
+    [geoid]
+  );
+
   const row = rows[0];
   return NextResponse.json({
     geoid: row.geoid,
@@ -43,6 +62,7 @@ export async function GET(
     stationsWithin1Mile: row.stations_within_1mi,
     nearestStationName: row.nearest_station_name,
     nearestStationAgency: row.nearest_station_agency,
+    stationsInTract,
     source: row.source,
   });
 }

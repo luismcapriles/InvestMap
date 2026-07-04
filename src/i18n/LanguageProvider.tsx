@@ -23,10 +23,19 @@ function resolveKey(dict: Dictionary, key: string): string {
   return typeof value === "string" ? value : key;
 }
 
+/** Replaces `{paramName}` placeholders in a translated string with values
+ * from params — e.g. t("panel.foo", { date: "12/2019" }) for "as of {date}". */
+function interpolate(text: string, params?: Record<string, string>): string {
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, (match, name) =>
+    Object.prototype.hasOwnProperty.call(params, name) ? params[name] : match
+  );
+}
+
 interface LanguageContextValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string>) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -38,7 +47,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     () => ({
       locale,
       setLocale,
-      t: (key: string) => resolveKey(dictionaries[locale], key),
+      t: (key: string, params?: Record<string, string>) =>
+        interpolate(resolveKey(dictionaries[locale], key), params),
     }),
     [locale]
   );

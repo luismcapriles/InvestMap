@@ -7,7 +7,10 @@ interface OpportunityZoneRow {
   geoid: string;
   status: "yes" | "no" | "uncertain";
   matched_2010_tract_geoid: string | null;
+  vintage: string | null;
   source: string;
+  source_kind: string | null;
+  coverage_date: string | null;
 }
 
 export async function GET(
@@ -17,7 +20,7 @@ export async function GET(
   const { geoid } = await ctx.params;
 
   const rows = await query<OpportunityZoneRow>(
-    `SELECT geoid, status, matched_2010_tract_geoid, source
+    `SELECT geoid, status, matched_2010_tract_geoid, vintage, source, source_kind, coverage_date
      FROM opportunity_zones
      WHERE geoid = $1`,
     [geoid]
@@ -35,6 +38,9 @@ export async function GET(
     geoid: row.geoid,
     status: row.status,
     matched2010TractGeoid: row.matched_2010_tract_geoid,
+    vintage: row.vintage,
     source: row.source,
+    sourceKind: row.source_kind,
+    coverageDate: row.coverage_date,
   });
 }

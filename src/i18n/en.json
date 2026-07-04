@@ -14,6 +14,11 @@
     },
     "loadingOpportunityZone": "Loading Opportunity Zone status...",
     "opportunityZoneUnavailable": "Opportunity Zone status not loaded for this tract yet.",
+    "opportunityZoneVintageText": "2018 Opportunity Zone designations (\"OZ 1.0\") — source data as of {coverageDate}, in effect through Dec 31, 2026 — a new \"OZ 2.0\" round of designations is expected to take effect Jan 1, 2027, not yet reflected in this source",
+    "opportunityZoneSourceKind": {
+      "hud": "U.S. Department of Housing and Urban Development (HUD), official Opportunity Zones ArcGIS feature service",
+      "cdfiFallback": "U.S. Department of the Treasury, CDFI Fund — Designated Qualified Opportunity Zones (fallback source; HUD's live service was unreachable)"
+    },
     "demographicsTitle": "Demographics",
     "medianHouseholdIncome": "Median Household Income",
     "pctOwnerOccupied": "Owner-Occupied",
@@ -27,7 +32,9 @@
     "loadingDemographics": "Loading demographics...",
     "demographicsUnavailable": "Demographics not loaded for this tract yet.",
     "railAccessTitle": "Rail Transit Access",
-    "nearestRailStation": "Nearest Rail Station",
+    "stationsInTract": "Rail Stations in This Tract",
+    "noStationsInTract": "No stations directly in this tract. Nearest:",
+    "nearestStationDistance": "Distance to Nearest Station",
     "stationsWithin1Mile": "Stations Within 1 Mile",
     "loadingRailAccess": "Loading rail access...",
     "railAccessUnavailable": "Rail access data not loaded for this tract yet.",
@@ -38,5 +45,9 @@
     "label": "Language",
     "english": "English",
     "spanish": "Spanish"
+  },
+  "info": {
+    "buttonLabel": "More information",
+    "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date."
   }
 }
