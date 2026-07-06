@@ -14,7 +14,10 @@
     "load:tracts": "tsx loaders/tracts.ts",
     "load:acs": "tsx loaders/acs-demographics.ts",
     "load:oz": "tsx loaders/opportunity-zones.ts",
-    "load:rail": "tsx loaders/rail-stations.ts"
+    "load:rail": "tsx loaders/rail-stations.ts",
+    "load:grocery": "tsx loaders/grocery.ts",
+    "load:hospitals": "tsx loaders/hospitals.ts",
+    "load:parks": "tsx loaders/parks.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

@@ -38,6 +38,21 @@
     "stationsWithin1Mile": "Stations Within 1 Mile",
     "loadingRailAccess": "Loading rail access...",
     "railAccessUnavailable": "Rail access data not loaded for this tract yet.",
+    "groceryAccessTitle": "Grocery Access",
+    "nearestGroceryDistance": "Distance to Nearest Grocery Store",
+    "groceryStoresWithin1Mile": "Grocery Stores Within 1 Mile",
+    "loadingGroceryAccess": "Loading grocery access...",
+    "groceryAccessUnavailable": "Grocery access data not loaded for this tract yet.",
+    "hospitalAccessTitle": "Hospital Access",
+    "nearestHospitalDistance": "Distance to Nearest Hospital",
+    "hospitalsWithin5Miles": "Hospitals Within 5 Miles",
+    "loadingHospitalAccess": "Loading hospital access...",
+    "hospitalAccessUnavailable": "Hospital access data not loaded for this tract yet.",
+    "parkAccessTitle": "Park Access",
+    "nearestParkDistance": "Distance to Nearest Park",
+    "parksWithin1Mile": "Parks Within 1 Mile",
+    "loadingParkAccess": "Loading park access...",
+    "parkAccessUnavailable": "Park access data not loaded for this tract yet.",
     "notAvailable": "N/A",
     "sourceLabel": "Source"
   },
@@ -48,6 +63,9 @@
   },
   "info": {
     "buttonLabel": "More information",
-    "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date."
+    "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date.",
+    "grocery": "Distance to the nearest grocery store or supermarket and the number within 1 mile, from OpenStreetMap. Walkable grocery access is a common desirability signal. Coverage depends on community mapping.",
+    "hospital": "Distance to the nearest hospital and the number within 5 miles, from OpenStreetMap. A proximity signal, not a quality rating. Coverage depends on community mapping.",
+    "park": "Distance to the nearest park and the number within 1 mile, from OpenStreetMap. Park access is a common livability signal. Coverage depends on community mapping."
   }
 }

@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useTractLayer } from "@/hooks/useTractLayer";
-import InfoButton from "./InfoButton";
+import CollapsibleSection from "./CollapsibleSection";
 import type { SelectedTract } from "./MapView";
 
 interface TractPanelProps {
@@ -48,6 +48,27 @@ interface RailAccess {
   nearestStationName: string | null;
   nearestStationAgency: string | null;
   stationsInTract: RailStationSummary[];
+  source: string;
+}
+
+interface GroceryAccess {
+  geoid: string;
+  nearestStoreDistanceMiles: number | null;
+  storesWithin1Mile: number | null;
+  source: string;
+}
+
+interface HospitalAccess {
+  geoid: string;
+  nearestHospitalDistanceMiles: number | null;
+  hospitalsWithin5Miles: number | null;
+  source: string;
+}
+
+interface ParkAccess {
+  geoid: string;
+  nearestParkDistanceMiles: number | null;
+  parksWithin1Mile: number | null;
   source: string;
 }
 
@@ -103,6 +124,15 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   const railAccess = useTractLayer<RailAccess>(
     geoid ? `/api/tracts/${geoid}/rail-access` : null
   );
+  const groceryAccess = useTractLayer<GroceryAccess>(
+    geoid ? `/api/tracts/${geoid}/grocery-access` : null
+  );
+  const hospitalAccess = useTractLayer<HospitalAccess>(
+    geoid ? `/api/tracts/${geoid}/hospital-access` : null
+  );
+  const parkAccess = useTractLayer<ParkAccess>(
+    geoid ? `/api/tracts/${geoid}/park-access` : null
+  );
 
   const na = t("panel.notAvailable");
 
@@ -125,12 +155,7 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
             </div>
           </dl>
 
-          <div className="border-t border-slate-800 pt-4">
-            <h3 className="mb-3 flex items-center text-sm font-semibold uppercase tracking-wide text-slate-400">
-              {t("panel.opportunityZoneTitle")}
-              <InfoButton textKey="info.opportunityZone" />
-            </h3>
-
+          <CollapsibleSection title={t("panel.opportunityZoneTitle")} infoTextKey="info.opportunityZone">
             {opportunityZone.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingOpportunityZone")}</p>
             )}
@@ -170,13 +195,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                 </p>
               </>
             )}
-          </div>
+          </CollapsibleSection>
 
-          <div className="border-t border-slate-800 pt-4">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
-              {t("panel.railAccessTitle")}
-            </h3>
-
+          <CollapsibleSection title={t("panel.railAccessTitle")}>
             {railAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingRailAccess")}</p>
             )}
@@ -227,13 +248,102 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                 </p>
               </>
             )}
-          </div>
+          </CollapsibleSection>
 
-          <div className="border-t border-slate-800 pt-4">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
-              {t("panel.demographicsTitle")}
-            </h3>
+          <CollapsibleSection title={t("panel.groceryAccessTitle")} infoTextKey="info.grocery">
+            {groceryAccess.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingGroceryAccess")}</p>
+            )}
+            {(groceryAccess.result?.status === "unavailable" ||
+              groceryAccess.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.groceryAccessUnavailable")}</p>
+            )}
+            {groceryAccess.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.nearestGroceryDistance")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatMiles(groceryAccess.result.data.nearestStoreDistanceMiles, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.groceryStoresWithin1Mile")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatNumber(groceryAccess.result.data.storesWithin1Mile, na)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {groceryAccess.result.data.source}
+                </p>
+              </>
+            )}
+          </CollapsibleSection>
 
+          <CollapsibleSection title={t("panel.hospitalAccessTitle")} infoTextKey="info.hospital">
+            {hospitalAccess.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingHospitalAccess")}</p>
+            )}
+            {(hospitalAccess.result?.status === "unavailable" ||
+              hospitalAccess.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.hospitalAccessUnavailable")}</p>
+            )}
+            {hospitalAccess.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.nearestHospitalDistance")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatMiles(hospitalAccess.result.data.nearestHospitalDistanceMiles, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.hospitalsWithin5Miles")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatNumber(hospitalAccess.result.data.hospitalsWithin5Miles, na)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {hospitalAccess.result.data.source}
+                </p>
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t("panel.parkAccessTitle")} infoTextKey="info.park">
+            {parkAccess.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingParkAccess")}</p>
+            )}
+            {(parkAccess.result?.status === "unavailable" ||
+              parkAccess.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.parkAccessUnavailable")}</p>
+            )}
+            {parkAccess.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.nearestParkDistance")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatMiles(parkAccess.result.data.nearestParkDistanceMiles, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.parksWithin1Mile")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatNumber(parkAccess.result.data.parksWithin1Mile, na)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {parkAccess.result.data.source}
+                </p>
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t("panel.demographicsTitle")}>
             {demographics.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingDemographics")}</p>
             )}
@@ -311,7 +421,7 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                 </p>
               </>
             )}
-          </div>
+          </CollapsibleSection>
         </>
       ) : (
         <p className="text-sm text-slate-400">{t("clickPrompt")}</p>

@@ -105,3 +105,75 @@ CREATE TABLE IF NOT EXISTS rail_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Layer 4: OpenStreetMap-derived places, starting with grocery stores
+-- (shop=supermarket, shop=grocery). Same "point layer + nearest distance"
+-- pattern as rail: grocery_stores is the reference layer, grocery_access is
+-- the per-tract result computed by the same computeNearestPointLayer()
+-- helper. OSM is community-maintained, so coverage varies by area — always
+-- show the source, never invent a store or a distance.
+CREATE TABLE IF NOT EXISTS grocery_stores (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  shop_type TEXT NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS grocery_stores_geom_idx ON grocery_stores USING GIST (geom);
+
+CREATE TABLE IF NOT EXISTS grocery_access (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  nearest_store_id TEXT REFERENCES grocery_stores(id),
+  nearest_store_distance_miles NUMERIC,
+  stores_within_1mi INTEGER,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 4b: hospitals (amenity=hospital). Hospitals are sparse, so their
+-- per-tract "nearby count" uses a 5-mile radius instead of grocery/rail's 1
+-- mile — everything else follows the identical pattern.
+CREATE TABLE IF NOT EXISTS hospitals (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS hospitals_geom_idx ON hospitals USING GIST (geom);
+
+CREATE TABLE IF NOT EXISTS hospital_access (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  nearest_hospital_id TEXT REFERENCES hospitals(id),
+  nearest_hospital_distance_miles NUMERIC,
+  hospitals_within_5mi INTEGER,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 4c: parks (leisure=park). Parks are areas in OSM, not points — we
+-- store the centroid Overpass reports for each park's way/relation (its
+-- bounding-box center, a practical stand-in for a true polygon centroid),
+-- and measure distance/count from that point exactly like every other
+-- "nearest place" layer.
+CREATE TABLE IF NOT EXISTS parks (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS parks_geom_idx ON parks USING GIST (geom);
+
+CREATE TABLE IF NOT EXISTS park_access (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  nearest_park_id TEXT REFERENCES parks(id),
+  nearest_park_distance_miles NUMERIC,
+  parks_within_1mi INTEGER,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

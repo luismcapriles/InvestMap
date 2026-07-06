@@ -38,6 +38,21 @@
     "stationsWithin1Mile": "Estaciones en 1 Milla",
     "loadingRailAccess": "Cargando acceso al tren...",
     "railAccessUnavailable": "Los datos de acceso al tren aún no se han cargado para este sector.",
+    "groceryAccessTitle": "Acceso a Supermercados",
+    "nearestGroceryDistance": "Distancia al Supermercado Más Cercano",
+    "groceryStoresWithin1Mile": "Supermercados en 1 Milla",
+    "loadingGroceryAccess": "Cargando acceso a supermercados...",
+    "groceryAccessUnavailable": "Los datos de acceso a supermercados aún no se han cargado para este sector.",
+    "hospitalAccessTitle": "Acceso a Hospitales",
+    "nearestHospitalDistance": "Distancia al Hospital Más Cercano",
+    "hospitalsWithin5Miles": "Hospitales en 5 Millas",
+    "loadingHospitalAccess": "Cargando acceso a hospitales...",
+    "hospitalAccessUnavailable": "Los datos de acceso a hospitales aún no se han cargado para este sector.",
+    "parkAccessTitle": "Acceso a Parques",
+    "nearestParkDistance": "Distancia al Parque Más Cercano",
+    "parksWithin1Mile": "Parques en 1 Milla",
+    "loadingParkAccess": "Cargando acceso a parques...",
+    "parkAccessUnavailable": "Los datos de acceso a parques aún no se han cargado para este sector.",
     "notAvailable": "N/D",
     "sourceLabel": "Fuente"
   },
@@ -48,6 +63,9 @@
   },
   "info": {
     "buttonLabel": "Más información",
-    "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente."
+    "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente.",
+    "grocery": "Distancia al supermercado o tienda de comestibles más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a pie a comestibles suele ser un indicador de conveniencia. La cobertura depende del mapeo comunitario.",
+    "hospital": "Distancia al hospital más cercano y cuántos hay a menos de 5 millas, según OpenStreetMap. Es un indicador de cercanía, no una calificación de calidad. La cobertura depende del mapeo comunitario.",
+    "park": "Distancia al parque más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a parques suele ser un indicador de habitabilidad. La cobertura depende del mapeo comunitario."
   }
 }
