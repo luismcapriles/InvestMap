@@ -177,3 +177,64 @@ CREATE TABLE IF NOT EXISTS park_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Layer 5: FEMA flood hazard zones (raw polygons from the National Flood
+-- Hazard Layer). Unlike every layer above, this one is used as a POLYGON
+-- OVERLAY, not a nearest-point reference — Part 2 computes what share of
+-- each tract's area intersects an SFHA (Special Flood Hazard Area, the
+-- high-risk 1%-annual-chance floodplain) polygon here. is_sfha comes
+-- directly from FEMA's own SFHA_TF field rather than us re-deriving it
+-- from the zone code, since FEMA's classification is authoritative.
+--
+-- One row per polygon PART, not per FEMA record: FEMA's own GFID (which it
+-- calls a stable global ID) is NOT unique per row as delivered — a single
+-- record (typically a low-risk Zone X area, defined as "everywhere not in
+-- a more specific zone") can be split by the service into many thousands
+-- of separate ring/part features that all repeat the same GFID. Storing
+-- each part as its own row (id is a synthetic per-part key; gfid keeps
+-- FEMA's original identifier for reference/provenance) avoids needing to
+-- merge tens of thousands of parts into one impractically large geometry,
+-- and Part 2's spatial queries handle many small rows just as correctly
+-- via ST_Union/ST_Intersection as one combined row would.
+CREATE TABLE IF NOT EXISTS flood_zones (
+  id TEXT PRIMARY KEY,
+  gfid TEXT NOT NULL,
+  fld_zone TEXT NOT NULL,
+  zone_subtype TEXT,
+  is_sfha BOOLEAN NOT NULL,
+  dfirm_id TEXT,
+  geom GEOMETRY(MultiPolygon, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Adds gfid to a database that already ran an earlier version of this table
+-- (CREATE TABLE IF NOT EXISTS is a no-op there). Nullable here since ALTER
+-- TABLE can't retroactively enforce NOT NULL on a table with existing rows;
+-- the loader always populates it on every insert.
+ALTER TABLE flood_zones ADD COLUMN IF NOT EXISTS gfid TEXT;
+
+CREATE INDEX IF NOT EXISTS flood_zones_gfid_idx ON flood_zones (gfid);
+
+CREATE INDEX IF NOT EXISTS flood_zones_is_sfha_idx ON flood_zones (is_sfha);
+
+CREATE INDEX IF NOT EXISTS flood_zones_geom_idx ON flood_zones USING GIST (geom);
+
+-- Layer 5b: per-tract flood risk, keyed by GEOID — computed from flood_zones
+-- (Layer 5) via polygon overlay (share of tract area inside an SFHA), not a
+-- nearest-point measurement like the layers above.
+--
+-- is_high_risk is a THREE-state flag, not a boolean: FEMA has not mapped
+-- every square foot of these counties. Where a tract isn't (almost) fully
+-- covered by a flood_zones polygon of some kind, computing a percentage
+-- would silently treat the unmapped remainder as "no risk" — instead both
+-- columns are left representing 'not_determined'. pct_area_sfha is NULL
+-- exactly when is_high_risk = 'not_determined'.
+CREATE TABLE IF NOT EXISTS flood_risk (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  pct_area_sfha NUMERIC,
+  is_high_risk TEXT NOT NULL CHECK (is_high_risk IN ('yes', 'no', 'not_determined')),
+  source TEXT NOT NULL,
+  retrieved_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

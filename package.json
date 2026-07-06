@@ -17,7 +17,9 @@
     "load:rail": "tsx loaders/rail-stations.ts",
     "load:grocery": "tsx loaders/grocery.ts",
     "load:hospitals": "tsx loaders/hospitals.ts",
-    "load:parks": "tsx loaders/parks.ts"
+    "load:parks": "tsx loaders/parks.ts",
+    "load:flood-zones": "tsx loaders/flood-zones.ts",
+    "load:flood-risk": "tsx loaders/flood-risk.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

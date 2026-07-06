@@ -72,6 +72,14 @@ interface ParkAccess {
   source: string;
 }
 
+interface FloodRisk {
+  geoid: string;
+  pctAreaSfha: number | null;
+  isHighRisk: "yes" | "no" | "not_determined";
+  source: string;
+  retrievedAt: string;
+}
+
 function formatCurrency(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return new Intl.NumberFormat("en-US", {
@@ -111,6 +119,10 @@ function formatStationName(name: string | null, agency: string | null): string {
   return agency ? `${name} (${agency})` : name;
 }
 
+function formatDate(isoString: string): string {
+  return isoString.slice(0, 10);
+}
+
 export default function TractPanel({ selectedTract }: TractPanelProps) {
   const { t } = useLanguage();
   const geoid = selectedTract?.geoid ?? null;
@@ -132,6 +144,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   );
   const parkAccess = useTractLayer<ParkAccess>(
     geoid ? `/api/tracts/${geoid}/park-access` : null
+  );
+  const floodRisk = useTractLayer<FloodRisk>(
+    geoid ? `/api/tracts/${geoid}/flood-risk` : null
   );
 
   const na = t("panel.notAvailable");
@@ -338,6 +353,44 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                 </dl>
                 <p className="mt-4 text-xs text-slate-500">
                   {t("panel.sourceLabel")}: {parkAccess.result.data.source}
+                </p>
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t("panel.floodRiskTitle")} infoTextKey="info.flood">
+            {floodRisk.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingFloodRisk")}</p>
+            )}
+            {(floodRisk.result?.status === "unavailable" || floodRisk.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.floodRiskUnavailable")}</p>
+            )}
+            {floodRisk.result?.status === "loaded" && (
+              <>
+                {floodRisk.result.data.isHighRisk === "not_determined" ? (
+                  <span className="inline-block rounded-md bg-amber-500/20 px-3 py-1 text-sm font-semibold text-amber-300">
+                    {t("panel.floodRiskNotDetermined")}
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-block rounded-md px-3 py-1 text-sm font-semibold ${
+                      floodRisk.result.data.isHighRisk === "yes"
+                        ? "bg-rose-500/20 text-rose-300"
+                        : "bg-slate-700 text-slate-300"
+                    }`}
+                  >
+                    {t("panel.floodRiskPercentText", {
+                      pct: (floodRisk.result.data.pctAreaSfha ?? 0).toFixed(1),
+                    })}
+                  </span>
+                )}
+                <p className="mt-2 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {floodRisk.result.data.source}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {t("panel.floodRiskRetrievedText", {
+                    date: formatDate(floodRisk.result.data.retrievedAt),
+                  })}
                 </p>
               </>
             )}

@@ -53,6 +53,12 @@
     "parksWithin1Mile": "Parques en 1 Milla",
     "loadingParkAccess": "Cargando acceso a parques...",
     "parkAccessUnavailable": "Los datos de acceso a parques aún no se han cargado para este sector.",
+    "floodRiskTitle": "Riesgo de Inundación",
+    "floodRiskPercentText": "{pct}% en una zona de alto riesgo de inundación de FEMA",
+    "floodRiskNotDetermined": "No determinado — FEMA no ha mapeado esta área",
+    "floodRiskRetrievedText": "Obtenido el {date}",
+    "loadingFloodRisk": "Cargando riesgo de inundación...",
+    "floodRiskUnavailable": "Los datos de riesgo de inundación aún no se han cargado para este sector.",
     "notAvailable": "N/D",
     "sourceLabel": "Fuente"
   },
@@ -66,6 +72,7 @@
     "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente.",
     "grocery": "Distancia al supermercado o tienda de comestibles más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a pie a comestibles suele ser un indicador de conveniencia. La cobertura depende del mapeo comunitario.",
     "hospital": "Distancia al hospital más cercano y cuántos hay a menos de 5 millas, según OpenStreetMap. Es un indicador de cercanía, no una calificación de calidad. La cobertura depende del mapeo comunitario.",
-    "park": "Distancia al parque más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a parques suele ser un indicador de habitabilidad. La cobertura depende del mapeo comunitario."
+    "park": "Distancia al parque más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a parques suele ser un indicador de habitabilidad. La cobertura depende del mapeo comunitario.",
+    "flood": "La porción de este sector censal dentro de una zona de alto riesgo de inundación de FEMA (un Área Especial de Riesgo de Inundación, la llanura aluvial con 1% de probabilidad anual), según la Capa Nacional de Riesgo de Inundación de FEMA. Las zonas de alto riesgo suelen requerir seguro contra inundaciones y pueden afectar los costos y la reventa. Algunas áreas no están mapeadas o están sin determinar."
   }
 }

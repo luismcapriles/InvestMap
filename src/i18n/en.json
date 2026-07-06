@@ -53,6 +53,12 @@
     "parksWithin1Mile": "Parks Within 1 Mile",
     "loadingParkAccess": "Loading park access...",
     "parkAccessUnavailable": "Park access data not loaded for this tract yet.",
+    "floodRiskTitle": "Flood Risk",
+    "floodRiskPercentText": "{pct}% in a FEMA high-risk flood area",
+    "floodRiskNotDetermined": "Not determined — FEMA has not mapped this area",
+    "floodRiskRetrievedText": "Retrieved {date}",
+    "loadingFloodRisk": "Loading flood risk...",
+    "floodRiskUnavailable": "Flood risk data not loaded for this tract yet.",
     "notAvailable": "N/A",
     "sourceLabel": "Source"
   },
@@ -66,6 +72,7 @@
     "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date.",
     "grocery": "Distance to the nearest grocery store or supermarket and the number within 1 mile, from OpenStreetMap. Walkable grocery access is a common desirability signal. Coverage depends on community mapping.",
     "hospital": "Distance to the nearest hospital and the number within 5 miles, from OpenStreetMap. A proximity signal, not a quality rating. Coverage depends on community mapping.",
-    "park": "Distance to the nearest park and the number within 1 mile, from OpenStreetMap. Park access is a common livability signal. Coverage depends on community mapping."
+    "park": "Distance to the nearest park and the number within 1 mile, from OpenStreetMap. Park access is a common livability signal. Coverage depends on community mapping.",
+    "flood": "The share of this tract inside a FEMA high-risk flood area (a Special Flood Hazard Area, the 1%-annual-chance floodplain), from FEMA's National Flood Hazard Layer. High-risk areas usually require flood insurance and can affect costs and resale. Some areas are unmapped or not determined."
   }
 }
