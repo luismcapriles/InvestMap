@@ -59,6 +59,21 @@
     "floodRiskRetrievedText": "Retrieved {date}",
     "loadingFloodRisk": "Loading flood risk...",
     "floodRiskUnavailable": "Flood risk data not loaded for this tract yet.",
+    "schoolRatingsTitle": "School Ratings",
+    "elementarySchool": "Elementary School",
+    "middleSchool": "Middle School",
+    "highSchool": "High School",
+    "schoolDistanceLabel": "Distance",
+    "schoolNotRated": "Not rated",
+    "schoolIsbeTermLabel": "Official ISBE rating",
+    "gradeExcellent": "Excellent",
+    "gradeAboveAverage": "Above Average",
+    "gradeAverage": "Average",
+    "gradeBelowAverage": "Below Average",
+    "gradeNeedsImprovement": "Needs Significant Improvement",
+    "loadingSchoolAccess": "Loading school ratings...",
+    "schoolAccessUnavailable": "School ratings not loaded for this tract yet.",
+    "schoolYearLabel": "School year",
     "notAvailable": "N/A",
     "sourceLabel": "Source"
   },
@@ -73,6 +88,7 @@
     "grocery": "Distance to the nearest grocery store or supermarket and the number within 1 mile, from OpenStreetMap. Walkable grocery access is a common desirability signal. Coverage depends on community mapping.",
     "hospital": "Distance to the nearest hospital and the number within 5 miles, from OpenStreetMap. A proximity signal, not a quality rating. Coverage depends on community mapping.",
     "park": "Distance to the nearest park and the number within 1 mile, from OpenStreetMap. Park access is a common livability signal. Coverage depends on community mapping.",
-    "flood": "The share of this tract inside a FEMA high-risk flood area (a Special Flood Hazard Area, the 1%-annual-chance floodplain), from FEMA's National Flood Hazard Layer. High-risk areas usually require flood insurance and can affect costs and resale. Some areas are unmapped or not determined."
+    "flood": "The share of this tract inside a FEMA high-risk flood area (a Special Flood Hazard Area, the 1%-annual-chance floodplain), from FEMA's National Flood Hazard Layer. High-risk areas usually require flood insurance and can affect costs and resale. Some areas are unmapped or not determined.",
+    "school": "The ISBE summative designation (Illinois's official school rating, from Exemplary down to Intensive) of the nearest elementary, middle, and high schools. Based on proximity, not official attendance boundaries, which Illinois doesn't publish uniformly. From the Illinois Report Card. Shown here as a simple A-F grade for readability (A = Exemplary down to F = Intensive); the official ISBE term is also listed for reference."
   }
 }

@@ -59,6 +59,21 @@
     "floodRiskRetrievedText": "Obtenido el {date}",
     "loadingFloodRisk": "Cargando riesgo de inundación...",
     "floodRiskUnavailable": "Los datos de riesgo de inundación aún no se han cargado para este sector.",
+    "schoolRatingsTitle": "Calificaciones Escolares",
+    "elementarySchool": "Escuela Primaria",
+    "middleSchool": "Escuela Intermedia",
+    "highSchool": "Escuela Secundaria",
+    "schoolDistanceLabel": "Distancia",
+    "schoolNotRated": "Sin calificar",
+    "schoolIsbeTermLabel": "Calificación oficial de ISBE",
+    "gradeExcellent": "Excelente",
+    "gradeAboveAverage": "Por Encima del Promedio",
+    "gradeAverage": "Promedio",
+    "gradeBelowAverage": "Por Debajo del Promedio",
+    "gradeNeedsImprovement": "Necesita Mejora Significativa",
+    "loadingSchoolAccess": "Cargando calificaciones escolares...",
+    "schoolAccessUnavailable": "Las calificaciones escolares aún no se han cargado para este sector.",
+    "schoolYearLabel": "Año escolar",
     "notAvailable": "N/D",
     "sourceLabel": "Fuente"
   },
@@ -73,6 +88,7 @@
     "grocery": "Distancia al supermercado o tienda de comestibles más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a pie a comestibles suele ser un indicador de conveniencia. La cobertura depende del mapeo comunitario.",
     "hospital": "Distancia al hospital más cercano y cuántos hay a menos de 5 millas, según OpenStreetMap. Es un indicador de cercanía, no una calificación de calidad. La cobertura depende del mapeo comunitario.",
     "park": "Distancia al parque más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a parques suele ser un indicador de habitabilidad. La cobertura depende del mapeo comunitario.",
-    "flood": "La porción de este sector censal dentro de una zona de alto riesgo de inundación de FEMA (un Área Especial de Riesgo de Inundación, la llanura aluvial con 1% de probabilidad anual), según la Capa Nacional de Riesgo de Inundación de FEMA. Las zonas de alto riesgo suelen requerir seguro contra inundaciones y pueden afectar los costos y la reventa. Algunas áreas no están mapeadas o están sin determinar."
+    "flood": "La porción de este sector censal dentro de una zona de alto riesgo de inundación de FEMA (un Área Especial de Riesgo de Inundación, la llanura aluvial con 1% de probabilidad anual), según la Capa Nacional de Riesgo de Inundación de FEMA. Las zonas de alto riesgo suelen requerir seguro contra inundaciones y pueden afectar los costos y la reventa. Algunas áreas no están mapeadas o están sin determinar.",
+    "school": "La designación sumativa de ISBE (la calificación escolar oficial de Illinois, de Exemplary a Intensive) de las escuelas primaria, intermedia y secundaria más cercanas. Se basa en la cercanía, no en los límites oficiales de asignación escolar, que Illinois no publica de manera uniforme. Según el Illinois Report Card. Se muestra aquí como una calificación simple de A a F para mayor claridad (A = Exemplary hasta F = Intensive); el término oficial de ISBE también se indica como referencia."
   }
 }

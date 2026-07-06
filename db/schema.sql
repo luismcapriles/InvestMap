@@ -238,3 +238,49 @@ CREATE TABLE IF NOT EXISTS flood_risk (
   retrieved_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Layer 6: ISBE-rated public schools (point layer), same "point layer +
+-- nearest distance" shape as rail/grocery/hospital/park above, except the
+-- point itself also carries the rating. level is restricted to the three
+-- this project's nearest-school lookup cares about — schools ISBE classifies
+-- as "Special School" (or anything else) are left out of this table entirely
+-- rather than forced into one of the three.
+--
+-- summative_designation is nullable: ISBE does not rate every school (e.g.
+-- some very new or very small schools). A missing rating is stored as NULL
+-- ("not rated"), never guessed. A school missing a geocoded location is not
+-- in this table at all (dropped from the spatial layer, per the loader's
+-- Part 1 report) rather than placed at a fabricated point.
+CREATE TABLE IF NOT EXISTS schools (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  level TEXT NOT NULL CHECK (level IN ('elementary', 'middle', 'high')),
+  summative_designation TEXT CHECK (
+    summative_designation IS NULL OR summative_designation IN
+    ('Exemplary', 'Commendable', 'Targeted', 'Comprehensive', 'Intensive')
+  ),
+  school_year TEXT NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS schools_geom_idx ON schools USING GIST (geom);
+
+CREATE INDEX IF NOT EXISTS schools_level_idx ON schools (level);
+
+-- Layer 6b: per-tract nearest elementary/middle/high school, keyed by
+-- GEOID. Three nearest-point results from the SAME schools table (split by
+-- level), computed via three calls to the shared computeNearestPointLayer()
+-- helper — each call only touches its own pair of columns below.
+CREATE TABLE IF NOT EXISTS school_access (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  nearest_elementary_id TEXT REFERENCES schools(id),
+  nearest_elementary_distance_miles NUMERIC,
+  nearest_middle_id TEXT REFERENCES schools(id),
+  nearest_middle_distance_miles NUMERIC,
+  nearest_high_id TEXT REFERENCES schools(id),
+  nearest_high_distance_miles NUMERIC,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

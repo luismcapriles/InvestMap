@@ -19,10 +19,13 @@
     "load:hospitals": "tsx loaders/hospitals.ts",
     "load:parks": "tsx loaders/parks.ts",
     "load:flood-zones": "tsx loaders/flood-zones.ts",
-    "load:flood-risk": "tsx loaders/flood-risk.ts"
+    "load:flood-risk": "tsx loaders/flood-risk.ts",
+    "load:schools": "tsx loaders/schools.ts",
+    "load:school-access": "tsx loaders/school-access.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
+    "jszip": "^3.10.1",
     "mapbox-gl": "^3.25.0",
     "next": "16.2.10",
     "pg": "^8.22.0",

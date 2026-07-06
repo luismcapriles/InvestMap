@@ -80,6 +80,21 @@ interface FloodRisk {
   retrievedAt: string;
 }
 
+interface NearestSchool {
+  name: string | null;
+  designation: string | null;
+  distanceMiles: number | null;
+}
+
+interface SchoolAccess {
+  geoid: string;
+  elementary: NearestSchool;
+  middle: NearestSchool;
+  high: NearestSchool;
+  source: string;
+  schoolYear: string | null;
+}
+
 function formatCurrency(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return new Intl.NumberFormat("en-US", {
@@ -123,6 +138,23 @@ function formatDate(isoString: string): string {
   return isoString.slice(0, 10);
 }
 
+// ISBE's own rating terms (Exemplary...Intensive) aren't self-explanatory to
+// someone unfamiliar with Illinois school accountability — mapped here to a
+// plain-language A-F grade (same 5 tiers, best to worst) with a traffic-
+// light color, which is what's shown as the primary rating. The original
+// ISBE term is still shown in small print underneath for transparency.
+const DESIGNATION_TO_GRADE: Record<string, { letter: string; labelKey: string; badgeClass: string }> = {
+  Exemplary: { letter: "A", labelKey: "gradeExcellent", badgeClass: "bg-emerald-500/20 text-emerald-300" },
+  Commendable: { letter: "B", labelKey: "gradeAboveAverage", badgeClass: "bg-teal-500/20 text-teal-300" },
+  Targeted: { letter: "C", labelKey: "gradeAverage", badgeClass: "bg-amber-500/20 text-amber-300" },
+  Comprehensive: { letter: "D", labelKey: "gradeBelowAverage", badgeClass: "bg-orange-500/20 text-orange-300" },
+  Intensive: { letter: "F", labelKey: "gradeNeedsImprovement", badgeClass: "bg-rose-500/20 text-rose-300" },
+};
+
+function schoolGrade(designation: string | null): { letter: string; labelKey: string; badgeClass: string } | null {
+  return designation ? (DESIGNATION_TO_GRADE[designation] ?? null) : null;
+}
+
 export default function TractPanel({ selectedTract }: TractPanelProps) {
   const { t } = useLanguage();
   const geoid = selectedTract?.geoid ?? null;
@@ -147,6 +179,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   );
   const floodRisk = useTractLayer<FloodRisk>(
     geoid ? `/api/tracts/${geoid}/flood-risk` : null
+  );
+  const schoolAccess = useTractLayer<SchoolAccess>(
+    geoid ? `/api/tracts/${geoid}/school-access` : null
   );
 
   const na = t("panel.notAvailable");
@@ -392,6 +427,61 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                     date: formatDate(floodRisk.result.data.retrievedAt),
                   })}
                 </p>
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t("panel.schoolRatingsTitle")} infoTextKey="info.school">
+            {schoolAccess.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingSchoolAccess")}</p>
+            )}
+            {(schoolAccess.result?.status === "unavailable" || schoolAccess.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.schoolAccessUnavailable")}</p>
+            )}
+            {schoolAccess.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  {(
+                    [
+                      ["elementarySchool", schoolAccess.result.data.elementary],
+                      ["middleSchool", schoolAccess.result.data.middle],
+                      ["highSchool", schoolAccess.result.data.high],
+                    ] as const
+                  ).map(([labelKey, school]) => {
+                    const grade = schoolGrade(school.designation);
+                    return (
+                      <div key={labelKey}>
+                        <dt className="text-xs text-slate-400">{t(`panel.${labelKey}`)}</dt>
+                        <dd className="text-lg text-slate-100">{school.name ?? na}</dd>
+                        <dd className="mt-1 flex items-center gap-2">
+                          <span
+                            className={`inline-block rounded-md px-3 py-1 text-sm font-semibold ${
+                              grade ? grade.badgeClass : "bg-slate-700 text-slate-300"
+                            }`}
+                          >
+                            {grade ? `${grade.letter} – ${t(`panel.${grade.labelKey}`)}` : t("panel.schoolNotRated")}
+                          </span>
+                          <span className="text-sm text-slate-400">
+                            {t("panel.schoolDistanceLabel")}: {formatMiles(school.distanceMiles, na)}
+                          </span>
+                        </dd>
+                        {school.designation && (
+                          <dd className="mt-0.5 text-xs text-slate-500">
+                            {t("panel.schoolIsbeTermLabel")}: {school.designation}
+                          </dd>
+                        )}
+                      </div>
+                    );
+                  })}
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {schoolAccess.result.data.source}
+                </p>
+                {schoolAccess.result.data.schoolYear && (
+                  <p className="text-xs text-slate-500">
+                    {t("panel.schoolYearLabel")}: {schoolAccess.result.data.schoolYear}
+                  </p>
+                )}
               </>
             )}
           </CollapsibleSection>
