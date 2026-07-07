@@ -284,3 +284,58 @@ CREATE TABLE IF NOT EXISTS school_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Layer 7: Zillow ZIP-level home value & rent indexes (ZHVI/ZORI). Stored
+-- per ZIP, never per tract — Zillow only publishes these at ZIP
+-- resolution, and Part 2 maps each tract to its dominant ZIP separately
+-- (tract_zip_crosswalk below) rather than duplicating the ZIP figures onto
+-- every tract row here. Latest month plus values from 12 and 60 months
+-- prior are stored so Part 2 can compute appreciation without re-fetching.
+-- A ZIP missing from a Zillow file (insufficient listings/coverage) simply
+-- has NULL columns here — never fabricated or zeroed.
+CREATE TABLE IF NOT EXISTS zip_metrics (
+  zip TEXT PRIMARY KEY,
+  state TEXT,
+  home_value_latest NUMERIC,
+  home_value_12mo_ago NUMERIC,
+  home_value_60mo_ago NUMERIC,
+  rent_latest NUMERIC,
+  rent_12mo_ago NUMERIC,
+  rent_60mo_ago NUMERIC,
+  data_month TEXT NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 7b: each tract's DOMINANT ZIP, keyed by GEOID — the ZIP with the
+-- largest share of THAT TRACT's own residential addresses (not the ZIP's),
+-- from HUD's official USPS ZIP-to-Census-Tract crosswalk (the "tract-zip"
+-- direction, type 6 — res_ratio there is defined relative to the tract).
+-- A tract with no crosswalk row at all (e.g. entirely non-residential) has
+-- no row here — never guessed at.
+CREATE TABLE IF NOT EXISTS tract_zip_crosswalk (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  zip TEXT NOT NULL,
+  residential_ratio NUMERIC NOT NULL,
+  crosswalk_vintage TEXT NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 7c: per-tract computed market metrics (Part 2), keyed by GEOID —
+-- derived from tract_zip_crosswalk + zip_metrics, not stored redundantly
+-- per-ZIP. Every figure is NULL unless every value it depends on is itself
+-- real (see loaders/market-metrics.ts) — never a fabricated number. A tract
+-- absent from tract_zip_crosswalk (no dominant ZIP) has no row here either.
+CREATE TABLE IF NOT EXISTS market_metrics (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  zip TEXT,
+  home_value NUMERIC,
+  pct_appreciation_1yr NUMERIC,
+  pct_appreciation_5yr NUMERIC,
+  rent NUMERIC,
+  rent_yield_pct NUMERIC,
+  data_month TEXT,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -69,6 +69,7 @@ import JSZip from "jszip";
 import { read, utils } from "xlsx";
 import { getPool } from "../src/lib/db";
 import { bufferBoundingBox, fetchCountyBoundingBoxes, type BoundingBox } from "../src/lib/geo";
+import { parseCsvLine } from "../src/lib/csv";
 
 const ISBE_DATA_LIBRARY_URL = "https://www.isbe.net/pages/illinois-state-report-card-data.aspx";
 const ISBE_BASE_URL = "https://www.isbe.net";
@@ -128,39 +129,6 @@ const SCHOOL_TYPE_TO_LEVEL: Record<string, "elementary" | "middle" | "high"> = {
 
 function normalizeRcdts(value: string): string {
   return value.replace(/-/g, "").toUpperCase().trim();
-}
-
-/** Minimal CSV line parser handling double-quoted fields (with "" escapes) —
- * the naive `line.split(",")` breaks the moment any field (e.g. an address)
- * contains a comma inside quotes. */
-function parseCsvLine(line: string): string[] {
-  const fields: string[] = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (inQuotes) {
-      if (char === '"') {
-        if (line[i + 1] === '"') {
-          current += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        current += char;
-      }
-    } else if (char === '"') {
-      inQuotes = true;
-    } else if (char === ",") {
-      fields.push(current);
-      current = "";
-    } else {
-      current += char;
-    }
-  }
-  fields.push(current);
-  return fields;
 }
 
 interface IsbeSchool {

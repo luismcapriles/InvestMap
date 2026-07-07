@@ -21,7 +21,10 @@
     "load:flood-zones": "tsx loaders/flood-zones.ts",
     "load:flood-risk": "tsx loaders/flood-risk.ts",
     "load:schools": "tsx loaders/schools.ts",
-    "load:school-access": "tsx loaders/school-access.ts"
+    "load:school-access": "tsx loaders/school-access.ts",
+    "load:zip-metrics": "tsx loaders/zip-metrics.ts",
+    "load:tract-zip-crosswalk": "tsx loaders/tract-zip-crosswalk.ts",
+    "load:market-metrics": "tsx loaders/market-metrics.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

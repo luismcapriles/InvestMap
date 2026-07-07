@@ -95,6 +95,18 @@ interface SchoolAccess {
   schoolYear: string | null;
 }
 
+interface MarketMetrics {
+  geoid: string;
+  zip: string | null;
+  homeValue: number | null;
+  pctAppreciation1yr: number | null;
+  pctAppreciation5yr: number | null;
+  rent: number | null;
+  rentYieldPct: number | null;
+  dataMonth: string | null;
+  source: string;
+}
+
 function formatCurrency(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return new Intl.NumberFormat("en-US", {
@@ -107,6 +119,12 @@ function formatCurrency(value: number | null, notAvailable: string): string {
 function formatPercent(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return `${value.toFixed(1)}%`;
+}
+
+function formatSignedPercent(value: number | null, notAvailable: string): string {
+  if (value === null) return notAvailable;
+  const sign = value >= 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
 }
 
 function formatNumber(value: number | null, notAvailable: string): string {
@@ -182,6 +200,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   );
   const schoolAccess = useTractLayer<SchoolAccess>(
     geoid ? `/api/tracts/${geoid}/school-access` : null
+  );
+  const marketMetrics = useTractLayer<MarketMetrics>(
+    geoid ? `/api/tracts/${geoid}/market-metrics` : null
   );
 
   const na = t("panel.notAvailable");
@@ -482,6 +503,67 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                     {t("panel.schoolYearLabel")}: {schoolAccess.result.data.schoolYear}
                   </p>
                 )}
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t("panel.marketMetricsTitle")} infoTextKey="info.marketMetrics">
+            {marketMetrics.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingMarketMetrics")}</p>
+            )}
+            {(marketMetrics.result?.status === "unavailable" || marketMetrics.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.marketMetricsUnavailable")}</p>
+            )}
+            {marketMetrics.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.homeValueLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatCurrency(marketMetrics.result.data.homeValue, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.appreciation1yrLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatSignedPercent(marketMetrics.result.data.pctAppreciation1yr, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.appreciation5yrLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatSignedPercent(marketMetrics.result.data.pctAppreciation5yr, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.rentLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatCurrency(marketMetrics.result.data.rent, na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.rentYieldLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatPercent(marketMetrics.result.data.rentYieldPct, na)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {marketMetrics.result.data.source}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {marketMetrics.result.data.zip && (
+                    <>
+                      {t("panel.marketMetricsZipLabel")}: {marketMetrics.result.data.zip}
+                      {" · "}
+                    </>
+                  )}
+                  {marketMetrics.result.data.dataMonth && (
+                    <>
+                      {t("panel.dataMonthLabel")}: {formatDate(marketMetrics.result.data.dataMonth)}
+                    </>
+                  )}
+                </p>
               </>
             )}
           </CollapsibleSection>

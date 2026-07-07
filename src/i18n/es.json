@@ -74,6 +74,16 @@
     "loadingSchoolAccess": "Cargando calificaciones escolares...",
     "schoolAccessUnavailable": "Las calificaciones escolares aún no se han cargado para este sector.",
     "schoolYearLabel": "Año escolar",
+    "marketMetricsTitle": "Valor de Vivienda y Renta",
+    "homeValueLabel": "Valor Típico de la Vivienda",
+    "appreciation1yrLabel": "Apreciación a 1 Año",
+    "appreciation5yrLabel": "Apreciación a 5 Años",
+    "rentLabel": "Renta Típica",
+    "rentYieldLabel": "Rendimiento de Renta (Aproximación Bruta)",
+    "marketMetricsZipLabel": "Código Postal",
+    "dataMonthLabel": "Mes de los datos",
+    "loadingMarketMetrics": "Cargando valor de vivienda y renta...",
+    "marketMetricsUnavailable": "Los datos de valor de vivienda y renta aún no se han cargado para este sector.",
     "notAvailable": "N/D",
     "sourceLabel": "Fuente"
   },
@@ -89,6 +99,7 @@
     "hospital": "Distancia al hospital más cercano y cuántos hay a menos de 5 millas, según OpenStreetMap. Es un indicador de cercanía, no una calificación de calidad. La cobertura depende del mapeo comunitario.",
     "park": "Distancia al parque más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a parques suele ser un indicador de habitabilidad. La cobertura depende del mapeo comunitario.",
     "flood": "La porción de este sector censal dentro de una zona de alto riesgo de inundación de FEMA (un Área Especial de Riesgo de Inundación, la llanura aluvial con 1% de probabilidad anual), según la Capa Nacional de Riesgo de Inundación de FEMA. Las zonas de alto riesgo suelen requerir seguro contra inundaciones y pueden afectar los costos y la reventa. Algunas áreas no están mapeadas o están sin determinar.",
-    "school": "La designación sumativa de ISBE (la calificación escolar oficial de Illinois, de Exemplary a Intensive) de las escuelas primaria, intermedia y secundaria más cercanas. Se basa en la cercanía, no en los límites oficiales de asignación escolar, que Illinois no publica de manera uniforme. Según el Illinois Report Card. Se muestra aquí como una calificación simple de A a F para mayor claridad (A = Exemplary hasta F = Intensive); el término oficial de ISBE también se indica como referencia."
+    "school": "La designación sumativa de ISBE (la calificación escolar oficial de Illinois, de Exemplary a Intensive) de las escuelas primaria, intermedia y secundaria más cercanas. Se basa en la cercanía, no en los límites oficiales de asignación escolar, que Illinois no publica de manera uniforme. Según el Illinois Report Card. Se muestra aquí como una calificación simple de A a F para mayor claridad (A = Exemplary hasta F = Intensive); el término oficial de ISBE también se indica como referencia.",
+    "marketMetrics": "Valor típico de la vivienda y renta del código postal de este sector censal, con apreciación a 1 y 5 años, según los índices publicados de Zillow (ZHVI y ZORI). Se muestra a resolución de código postal, por lo que sectores cercanos en el mismo código postal comparten estos números. La cobertura de renta es más limitada que la de valor; algunas áreas muestran 'no disponible.' La cifra de rendimiento de renta es una aproximación bruta, no un rendimiento real."
   }
 }
