@@ -107,6 +107,18 @@ interface MarketMetrics {
   source: string;
 }
 
+interface CrimeRates {
+  geoid: string;
+  agencyName: string | null;
+  isSheriffFallback: boolean;
+  violentRatePer1000: number | null;
+  propertyRatePer1000: number | null;
+  crimeIndex: number | null;
+  crimeRiskBand: "low" | "moderate" | "high" | "very_high" | null;
+  year: number | null;
+  source: string;
+}
+
 function formatCurrency(value: number | null, notAvailable: string): string {
   if (value === null) return notAvailable;
   return new Intl.NumberFormat("en-US", {
@@ -156,6 +168,11 @@ function formatDate(isoString: string): string {
   return isoString.slice(0, 10);
 }
 
+function formatRate(value: number | null, suffix: string, notAvailable: string): string {
+  if (value === null) return notAvailable;
+  return `${value.toFixed(1)} ${suffix}`;
+}
+
 // ISBE's own rating terms (Exemplary...Intensive) aren't self-explanatory to
 // someone unfamiliar with Illinois school accountability — mapped here to a
 // plain-language A-F grade (same 5 tiers, best to worst) with a traffic-
@@ -172,6 +189,18 @@ const DESIGNATION_TO_GRADE: Record<string, { letter: string; labelKey: string; b
 function schoolGrade(designation: string | null): { letter: string; labelKey: string; badgeClass: string } | null {
   return designation ? (DESIGNATION_TO_GRADE[designation] ?? null) : null;
 }
+
+// The emoji themselves double as the "colored dot" — Low/Moderate/High/Very
+// High map to the same green-to-red progression used elsewhere in the panel.
+const CRIME_RISK_BAND_STYLE: Record<
+  "low" | "moderate" | "high" | "very_high",
+  { emoji: string; labelKey: string; badgeClass: string }
+> = {
+  low: { emoji: "🟢", labelKey: "low", badgeClass: "bg-emerald-500/20 text-emerald-300" },
+  moderate: { emoji: "🟡", labelKey: "moderate", badgeClass: "bg-amber-500/20 text-amber-300" },
+  high: { emoji: "🟠", labelKey: "high", badgeClass: "bg-orange-500/20 text-orange-300" },
+  very_high: { emoji: "🔴", labelKey: "very_high", badgeClass: "bg-rose-500/20 text-rose-300" },
+};
 
 export default function TractPanel({ selectedTract }: TractPanelProps) {
   const { t } = useLanguage();
@@ -203,6 +232,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   );
   const marketMetrics = useTractLayer<MarketMetrics>(
     geoid ? `/api/tracts/${geoid}/market-metrics` : null
+  );
+  const crimeRates = useTractLayer<CrimeRates>(
+    geoid ? `/api/tracts/${geoid}/crime-rates` : null
   );
 
   const na = t("panel.notAvailable");
@@ -564,6 +596,69 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                     </>
                   )}
                 </p>
+              </>
+            )}
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            title={t("panel.crimeTitle")}
+            infoTextKey="info.crime"
+            headline={
+              crimeRates.result?.status === "loaded" && crimeRates.result.data.crimeRiskBand ? (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold normal-case ${CRIME_RISK_BAND_STYLE[crimeRates.result.data.crimeRiskBand].badgeClass}`}
+                >
+                  <span aria-hidden="true">{CRIME_RISK_BAND_STYLE[crimeRates.result.data.crimeRiskBand].emoji}</span>
+                  {t(`panel.crimeRiskBand.${CRIME_RISK_BAND_STYLE[crimeRates.result.data.crimeRiskBand].labelKey}`)}
+                </span>
+              ) : crimeRates.result?.status === "loaded" ||
+                crimeRates.result?.status === "unavailable" ||
+                crimeRates.result?.status === "error" ? (
+                <span className="inline-flex items-center rounded-md bg-slate-700 px-2 py-0.5 text-xs font-semibold normal-case text-slate-300">
+                  {t("panel.crimeRiskNotAvailable")}
+                </span>
+              ) : null
+            }
+          >
+            {crimeRates.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingCrime")}</p>
+            )}
+            {(crimeRates.result?.status === "unavailable" || crimeRates.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.crimeUnavailable")}</p>
+            )}
+            {crimeRates.result?.status === "loaded" && (
+              <>
+                <dl className="flex flex-col gap-3">
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.violentRateLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatRate(crimeRates.result.data.violentRatePer1000, t("panel.ratePer1000Suffix"), na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.propertyRateLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {formatRate(crimeRates.result.data.propertyRatePer1000, t("panel.ratePer1000Suffix"), na)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">{t("panel.crimeAgencyLabel")}</dt>
+                    <dd className="text-lg text-slate-100">
+                      {crimeRates.result.data.agencyName ?? na}
+                      {crimeRates.result.data.isSheriffFallback && (
+                        <span className="ml-1 text-sm text-slate-400">{t("panel.crimeApproximateSuffix")}</span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-slate-500">
+                  {t("panel.sourceLabel")}: {crimeRates.result.data.source}
+                </p>
+                {crimeRates.result.data.year && (
+                  <p className="text-xs text-slate-500">
+                    {t("panel.crimeYearLabel")}: {crimeRates.result.data.year}
+                  </p>
+                )}
               </>
             )}
           </CollapsibleSection>

@@ -339,3 +339,110 @@ CREATE TABLE IF NOT EXISTS market_metrics (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Layer 8: FBI agency-level crime data (Part 1a) — one row per Illinois
+-- law enforcement agency whose county overlaps our five counties, for the
+-- auto-detected latest year with a complete 12 months of statewide
+-- reporting. Includes every agency type FBI reports (city, county,
+-- university, other) for transparency, even though only 'City' and
+-- 'County' types are ever used as crosswalk match candidates (Part 1c) — a
+-- university or park-district agency doesn't police a whole municipality.
+-- violent_count/property_count/population_covered, and therefore the
+-- rates, are NULL if the agency's year of monthly data was incomplete —
+-- never summed from partial months as if it were a full year.
+CREATE TABLE IF NOT EXISTS fbi_agencies (
+  ori TEXT PRIMARY KEY,
+  agency_name TEXT NOT NULL,
+  agency_type TEXT NOT NULL,
+  counties TEXT NOT NULL,
+  population_covered INTEGER,
+  violent_count INTEGER,
+  property_count INTEGER,
+  violent_rate_per_1000 NUMERIC,
+  property_rate_per_1000 NUMERIC,
+  year INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 8b: TIGER incorporated place boundaries (Part 1a, spatial reference
+-- layer) — the "which municipality is this tract mostly in" input for the
+-- crosswalk below. Loaded for the whole state (not just our five counties)
+-- since a border tract's dominant place could technically sit just outside
+-- them, though in practice every one of our tracts' dominant place is
+-- local.
+CREATE TABLE IF NOT EXISTS places (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  geom GEOMETRY(MultiPolygon, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS places_geom_idx ON places USING GIST (geom);
+
+-- Layer 8c: per-tract dominant place (or county fallback) and matched FBI
+-- agency (Part 1b) — the crosswalk step. is_place distinguishes "matched an
+-- incorporated place" from "fell back to the county" (unincorporated
+-- area) — assigned_area_name holds whichever name was actually used for
+-- the FBI name-match attempt. match_status is 'not_available' whenever the
+-- name match wasn't confident (zero or multiple plausible FBI agencies, or
+-- the matched agency's own data was incomplete for the year) — matched_ori
+-- is NULL in that case, never a guessed agency.
+--
+-- is_sheriff_fallback: true when a PLACE had no matching agency of its own
+-- (e.g. a small village with no police department) and the tract was
+-- instead matched to that tract's own COUNTY sheriff, since many small
+-- Illinois villages are actually policed by the county — a real,
+-- identifiable agency's rate, more honest than leaving it blank. Only
+-- applied where the sheriff itself has real rates; the panel must label
+-- these "(approximate)" since the sheriff is standing in for the village's
+-- own (nonexistent) department, not the village's real number.
+CREATE TABLE IF NOT EXISTS tract_agency_crosswalk (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  assigned_area_name TEXT NOT NULL,
+  is_place BOOLEAN NOT NULL,
+  matched_ori TEXT REFERENCES fbi_agencies(ori),
+  match_status TEXT NOT NULL CHECK (match_status IN ('matched', 'not_available')),
+  is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Adds is_sheriff_fallback to a database that already ran an earlier
+-- version of this table (CREATE TABLE IF NOT EXISTS is a no-op there).
+ALTER TABLE tract_agency_crosswalk ADD COLUMN IF NOT EXISTS is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false;
+
+-- Layer 8d: per-tract computed crime rates (Part 2), keyed by GEOID —
+-- derived from tract_agency_crosswalk + fbi_agencies, not stored
+-- redundantly per-agency. Only tracts with match_status = 'matched' get a
+-- row here — a tract with none simply has no row, same "absence means not
+-- loaded" convention as every other computed layer in this project.
+-- is_sheriff_fallback is carried over from the crosswalk so the panel can
+-- label a sheriff standing in for a village's own (nonexistent) department
+-- as "(approximate)" — translatable, so it's built client-side from this
+-- flag rather than baked into agency_name as English text.
+--
+-- crime_index / crime_risk_band: the combined, metro-relative Crime Risk
+-- score shown as the panel's headline (see src/lib/crimeRisk.ts for the
+-- weighting and band-cutoff constants — Phase 4 reuses the same score as
+-- one Investment Grade input). Both are NULL whenever either the violent
+-- or property rate is missing — a tract is never banded on partial data.
+CREATE TABLE IF NOT EXISTS crime_rates (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  agency_name TEXT,
+  is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false,
+  violent_rate_per_1000 NUMERIC,
+  property_rate_per_1000 NUMERIC,
+  crime_index NUMERIC,
+  crime_risk_band TEXT CHECK (crime_risk_band IS NULL OR crime_risk_band IN ('low', 'moderate', 'high', 'very_high')),
+  year INTEGER,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Adds columns to a database that already ran an earlier version of this
+-- table (CREATE TABLE IF NOT EXISTS is a no-op there).
+ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS crime_index NUMERIC;
+ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS crime_risk_band TEXT;

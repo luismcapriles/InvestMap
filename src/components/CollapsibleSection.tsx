@@ -7,6 +7,11 @@ interface CollapsibleSectionProps {
   title: string;
   /** i18n key for an optional info button next to the title. */
   infoTextKey?: string;
+  /** Optional summary content shown next to the title, visible whether the
+   * section is expanded or collapsed — e.g. a colored risk-level badge that
+   * should read at a glance without opening the section. Reusable by any
+   * future metric needing an at-a-glance headline (not just crime risk). */
+  headline?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
 }
@@ -17,6 +22,7 @@ interface CollapsibleSectionProps {
 export default function CollapsibleSection({
   title,
   infoTextKey,
+  headline,
   defaultOpen = true,
   children,
 }: CollapsibleSectionProps) {
@@ -37,8 +43,9 @@ export default function CollapsibleSection({
         }}
         className="flex cursor-pointer items-center justify-between text-sm font-semibold uppercase tracking-wide text-slate-400"
       >
-        <span className="flex items-center">
+        <span className="flex items-center gap-2">
           {title}
+          {headline}
           {infoTextKey && (
             <span onClick={(event) => event.stopPropagation()}>
               <InfoButton textKey={infoTextKey} />

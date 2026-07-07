@@ -24,7 +24,11 @@
     "load:school-access": "tsx loaders/school-access.ts",
     "load:zip-metrics": "tsx loaders/zip-metrics.ts",
     "load:tract-zip-crosswalk": "tsx loaders/tract-zip-crosswalk.ts",
-    "load:market-metrics": "tsx loaders/market-metrics.ts"
+    "load:market-metrics": "tsx loaders/market-metrics.ts",
+    "load:fbi-agencies": "tsx loaders/fbi-agencies.ts",
+    "load:places": "tsx loaders/places.ts",
+    "load:tract-agency-crosswalk": "tsx loaders/tract-agency-crosswalk.ts",
+    "load:crime-rates": "tsx loaders/crime-rates.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
