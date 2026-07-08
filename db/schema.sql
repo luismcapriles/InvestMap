@@ -514,3 +514,45 @@ CREATE TABLE IF NOT EXISTS chicago_violations (
 );
 
 CREATE INDEX IF NOT EXISTS chicago_violations_geom_idx ON chicago_violations USING GIST (geom);
+
+-- Phase 4a: Investment Grade engine, keyed by GEOID. Part 1 stores only
+-- the *_score columns below — each metric's 0-100 percentile-rank score,
+-- oriented so 100 is always the best tract for that metric (see
+-- src/lib/investmentGrade.ts for the metric list, each one's direction,
+-- and the weights/band cutoffs Part 2 uses to combine them). A NULL score
+-- means the tract lacked that metric's underlying data — never imputed.
+-- Part 2 adds grade_score/letter_grade/completeness_pct via ALTER TABLE,
+-- this project's usual phased-rollout pattern (see crime_rates for the
+-- same pattern with crime_index/crime_risk_band).
+-- grade_score / letter_grade / completeness_pct (Part 2): the composite
+-- grade — a weighted average of whichever *_score columns a tract has,
+-- with missing metrics' weights dropped and the rest rescaled to sum to
+-- 100 (see INVESTMENT_GRADE_DEFAULT_WEIGHTS in src/lib/investmentGrade.ts).
+-- completeness_pct is the share of total intended weight that was actually
+-- available; below INVESTMENT_GRADE_MIN_COMPLETENESS, grade_score and
+-- letter_grade stay NULL ("insufficient data") rather than averaging just
+-- one or two metrics. letter_grade is a QUANTILE band over graded tracts'
+-- own grade_score distribution (INVESTMENT_GRADE_BAND_CUTOFFS) — relative
+-- to the metro, not an absolute score threshold.
+CREATE TABLE IF NOT EXISTS investment_grade (
+  geoid TEXT PRIMARY KEY REFERENCES tracts(geoid),
+  crime_score NUMERIC,
+  appreciation_score NUMERIC,
+  income_score NUMERIC,
+  transit_score NUMERIC,
+  owner_occupancy_score NUMERIC,
+  schools_score NUMERIC,
+  population_growth_score NUMERIC,
+  vacancy_score NUMERIC,
+  rent_yield_score NUMERIC,
+  grade_score NUMERIC,
+  letter_grade TEXT CHECK (letter_grade IS NULL OR letter_grade IN ('A+', 'A', 'B', 'C', 'D')),
+  completeness_pct NUMERIC,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Adds columns to a database that already ran the Part 1 version of this
+-- table (CREATE TABLE IF NOT EXISTS is a no-op there).
+ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS grade_score NUMERIC;
+ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS letter_grade TEXT;
+ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS completeness_pct NUMERIC;

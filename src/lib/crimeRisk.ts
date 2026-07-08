@@ -37,3 +37,10 @@ export function bandForCrimeIndex(crimeIndex: number): CrimeRiskBand {
   if (crimeIndex < CRIME_RISK_BAND_CUTOFFS.high) return "high";
   return "very_high";
 }
+
+/** crime_index (stored in crime_rates.crime_index, computed by
+ * loaders/crime-rates.ts using the weights above) is a blended percentile
+ * where HIGHER always means MORE crime. src/lib/investmentGrade.ts imports
+ * this flag rather than re-declaring crime_index's meaning independently,
+ * so there's exactly one place that says which way it points. */
+export const CRIME_INDEX_HIGHER_MEANS_MORE_CRIME = true;

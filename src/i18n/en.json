@@ -6,6 +6,23 @@
     "title": "Tract Details",
     "tractId": "Tract ID",
     "county": "County",
+    "investmentGradeTitle": "Investment Grade",
+    "investmentGradeInsufficient": "Insufficient data",
+    "loadingInvestmentGrade": "Loading Investment Grade...",
+    "investmentGradeUnavailable": "Investment Grade not loaded for this tract yet.",
+    "investmentGradeCompletenessText": "Graded on {pct}% of data",
+    "investmentGradeWeightText": "{pct}% weight",
+    "investmentGradeMetrics": {
+      "crime": "Crime",
+      "appreciation": "Appreciation",
+      "income": "Median Income",
+      "transit": "Transit Access",
+      "ownerOccupancy": "Owner-Occupancy",
+      "schools": "School Quality",
+      "populationGrowth": "Population Growth",
+      "vacancy": "Vacancy",
+      "rentYield": "Rent Yield"
+    },
     "opportunityZoneTitle": "Opportunity Zone",
     "opportunityZone": {
       "yes": "Yes",
@@ -110,6 +127,7 @@
   },
   "layers": {
     "panelTitle": "Chicago Overlays",
+    "investmentGrade": "Investment Grade",
     "chicagoCrimes": "Crime Heatmap",
     "chicagoCrimesZoomHint": "Zoom in to see Chicago crime detail.",
     "chicagoPermits": "Building Permits",
@@ -122,6 +140,7 @@
   },
   "info": {
     "buttonLabel": "More information",
+    "investmentGrade": "The Investment Grade combines the neighborhood metrics into one score — each ranked relative to the whole Chicago metro, then weighted. A+ marks the top-ranked areas, D the lowest; it's a relative comparison, not an absolute verdict. Areas with too little data show 'insufficient data.' Weights become adjustable in the next update.",
     "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date.",
     "grocery": "Distance to the nearest grocery store or supermarket and the number within 1 mile, from OpenStreetMap. Walkable grocery access is a common desirability signal. Coverage depends on community mapping.",
     "hospital": "Distance to the nearest hospital and the number within 5 miles, from OpenStreetMap. A proximity signal, not a quality rating. Coverage depends on community mapping.",

@@ -12,6 +12,10 @@ import {
 } from "@/lib/chicagoOverlayController";
 import { CHICAGO_OVERLAY_FETCH_DEBOUNCE_MS } from "@/lib/chicagoOverlays";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import {
+  INVESTMENT_GRADE_BAND_COLORS,
+  INVESTMENT_GRADE_INSUFFICIENT_COLOR,
+} from "@/lib/investmentGrade";
 
 export interface SelectedTract {
   geoid: string;
@@ -27,6 +31,10 @@ interface MapViewProps {
   /** Reports each overlay's live status (zoomed out too far, loading,
    * point count) back up so the toggle panel can show a "zoom in" hint. */
   onOverlayStatusChange: (id: string, status: ChicagoOverlayStatus) => void;
+  /** Whether tracts are colored by their Investment Grade (the headline
+   * layer, on by default) or shown in the plain flat color from before
+   * Phase 4a. */
+  investmentGradeEnabled: boolean;
 }
 
 const TRACT_SOURCE_ID = "il-tracts";
@@ -39,7 +47,41 @@ const CHICAGO_METRO_BOUNDS: LngLatBoundsLike = [
   [-87.52, 42.49],
 ];
 
-export default function MapView({ onSelectTract, overlayEnabled, onOverlayStatusChange }: MapViewProps) {
+/** Investment Grade fill color, built from the shared A+-D palette in
+ * src/lib/investmentGrade.ts. When off, tracts fall back to the flat color
+ * used before Phase 4a. Selection is shown via the line layer's highlight
+ * (see TRACT_LINE_LAYER_ID below) rather than swapping the fill to blue —
+ * with real grade data in the fill, hiding it behind a "selected" color
+ * would bury the one thing you clicked the tract to see.
+ */
+function fillColorExpression(investmentGradeEnabled: boolean): mapboxgl.DataDrivenPropertyValueSpecification<string> {
+  if (!investmentGradeEnabled) {
+    return ["case", ["boolean", ["feature-state", "selected"], false], "#38bdf8", "#1e3a5f"];
+  }
+  return [
+    "match",
+    ["get", "GRADE"],
+    "A+", INVESTMENT_GRADE_BAND_COLORS["A+"],
+    "A", INVESTMENT_GRADE_BAND_COLORS.A,
+    "B", INVESTMENT_GRADE_BAND_COLORS.B,
+    "C", INVESTMENT_GRADE_BAND_COLORS.C,
+    "D", INVESTMENT_GRADE_BAND_COLORS.D,
+    INVESTMENT_GRADE_INSUFFICIENT_COLOR,
+  ];
+}
+
+function fillOpacityExpression(investmentGradeEnabled: boolean): mapboxgl.DataDrivenPropertyValueSpecification<number> {
+  return investmentGradeEnabled
+    ? ["case", ["boolean", ["feature-state", "selected"], false], 0.85, 0.65]
+    : ["case", ["boolean", ["feature-state", "selected"], false], 0.55, 0.25];
+}
+
+export default function MapView({
+  onSelectTract,
+  overlayEnabled,
+  onOverlayStatusChange,
+  investmentGradeEnabled,
+}: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const selectedIdRef = useRef<number | string | null>(null);
@@ -54,6 +96,11 @@ export default function MapView({ onSelectTract, overlayEnabled, onOverlayStatus
   useEffect(() => {
     overlayEnabledRef.current = overlayEnabled;
   }, [overlayEnabled]);
+
+  const investmentGradeEnabledRef = useRef(investmentGradeEnabled);
+  useEffect(() => {
+    investmentGradeEnabledRef.current = investmentGradeEnabled;
+  }, [investmentGradeEnabled]);
 
   // Same "stable function, latest value via ref" pattern for popup label
   // translation — clustered-overlay popups (permits, violations) call this
@@ -100,18 +147,8 @@ export default function MapView({ onSelectTract, overlayEnabled, onOverlayStatus
         type: "fill",
         source: TRACT_SOURCE_ID,
         paint: {
-          "fill-color": [
-            "case",
-            ["boolean", ["feature-state", "selected"], false],
-            "#38bdf8",
-            "#1e3a5f",
-          ],
-          "fill-opacity": [
-            "case",
-            ["boolean", ["feature-state", "selected"], false],
-            0.55,
-            0.25,
-          ],
+          "fill-color": fillColorExpression(investmentGradeEnabledRef.current),
+          "fill-opacity": fillOpacityExpression(investmentGradeEnabledRef.current),
         },
       });
 
@@ -213,6 +250,15 @@ export default function MapView({ onSelectTract, overlayEnabled, onOverlayStatus
       controller?.setEnabled(Boolean(overlayEnabled[config.id]));
     }
   }, [overlayEnabled]);
+
+  // Same reasoning as above: toggling the Investment Grade fill must not
+  // recreate the map, just repaint the existing layer.
+  useEffect(() => {
+    if (!mapLoadedRef.current || !mapRef.current) return;
+    const map = mapRef.current;
+    map.setPaintProperty(TRACT_FILL_LAYER_ID, "fill-color", fillColorExpression(investmentGradeEnabled));
+    map.setPaintProperty(TRACT_FILL_LAYER_ID, "fill-opacity", fillOpacityExpression(investmentGradeEnabled));
+  }, [investmentGradeEnabled]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

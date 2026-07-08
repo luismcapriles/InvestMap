@@ -5,6 +5,7 @@ import MapView, { type SelectedTract } from "@/components/MapView";
 import TractPanel from "@/components/TractPanel";
 import LanguageToggle from "@/components/LanguageToggle";
 import LayerTogglePanel from "@/components/LayerTogglePanel";
+import InvestmentGradeLegend from "@/components/InvestmentGradeLegend";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CHICAGO_OVERLAYS } from "@/lib/chicagoOverlayLayers";
 import type { ChicagoOverlayStatus } from "@/lib/chicagoOverlayController";
@@ -13,6 +14,7 @@ export default function Home() {
   const [selectedTract, setSelectedTract] = useState<SelectedTract | null>(null);
   const [overlayEnabled, setOverlayEnabled] = useState<Record<string, boolean>>({});
   const [overlayStatus, setOverlayStatus] = useState<Record<string, ChicagoOverlayStatus>>({});
+  const [investmentGradeEnabled, setInvestmentGradeEnabled] = useState(true);
   const { t } = useLanguage();
 
   const handleSelectTract = useCallback((tract: SelectedTract | null) => {
@@ -56,8 +58,12 @@ export default function Home() {
             onSelectTract={handleSelectTract}
             overlayEnabled={overlayEnabled}
             onOverlayStatusChange={handleOverlayStatusChange}
+            investmentGradeEnabled={investmentGradeEnabled}
           />
-          <LayerTogglePanel layers={layerToggleItems} onToggle={handleToggleOverlay} />
+          <div className="absolute left-3 top-3 z-10 flex flex-col gap-3">
+            <InvestmentGradeLegend enabled={investmentGradeEnabled} onToggle={setInvestmentGradeEnabled} />
+            <LayerTogglePanel layers={layerToggleItems} onToggle={handleToggleOverlay} />
+          </div>
         </main>
         <div className="w-80 shrink-0">
           <TractPanel selectedTract={selectedTract} />

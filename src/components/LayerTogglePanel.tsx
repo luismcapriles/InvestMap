@@ -27,7 +27,7 @@ export default function LayerTogglePanel({ layers, onToggle }: LayerTogglePanelP
   if (layers.length === 0) return null;
 
   return (
-    <div className="absolute left-3 top-3 z-10 w-64 rounded-lg border border-slate-700 bg-slate-900/95 p-3 shadow-lg backdrop-blur">
+    <div className="w-64 rounded-lg border border-slate-700 bg-slate-900/95 p-3 shadow-lg backdrop-blur">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
         {t("layers.panelTitle")}
       </p>

@@ -4,6 +4,11 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { useTractLayer } from "@/hooks/useTractLayer";
 import CollapsibleSection from "./CollapsibleSection";
 import type { SelectedTract } from "./MapView";
+import {
+  INVESTMENT_GRADE_BAND_COLORS,
+  INVESTMENT_GRADE_INSUFFICIENT_COLOR,
+  type InvestmentGradeBand,
+} from "@/lib/investmentGrade";
 
 interface TractPanelProps {
   selectedTract: SelectedTract | null;
@@ -107,6 +112,20 @@ interface MarketMetrics {
   source: string;
 }
 
+interface InvestmentGradeMetricResult {
+  id: string;
+  score: number | null;
+  weight: number;
+}
+
+interface InvestmentGrade {
+  geoid: string;
+  gradeScore: number | null;
+  letterGrade: InvestmentGradeBand | null;
+  completenessPct: number | null;
+  metrics: InvestmentGradeMetricResult[];
+}
+
 interface CrimeRates {
   geoid: string;
   agencyName: string | null;
@@ -206,6 +225,9 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
   const { t } = useLanguage();
   const geoid = selectedTract?.geoid ?? null;
 
+  const investmentGrade = useTractLayer<InvestmentGrade>(
+    geoid ? `/api/tracts/${geoid}/investment-grade` : null
+  );
   const demographics = useTractLayer<Demographics>(
     geoid ? `/api/tracts/${geoid}/demographics` : null
   );
@@ -257,6 +279,74 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
               <dd className="text-lg text-slate-100">{selectedTract.countyName}</dd>
             </div>
           </dl>
+
+          <CollapsibleSection
+            title={t("panel.investmentGradeTitle")}
+            infoTextKey="info.investmentGrade"
+            headline={
+              investmentGrade.result?.status === "loaded" ? (
+                investmentGrade.result.data.letterGrade ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-sm font-bold normal-case text-white"
+                    style={{ backgroundColor: INVESTMENT_GRADE_BAND_COLORS[investmentGrade.result.data.letterGrade] }}
+                  >
+                    {investmentGrade.result.data.letterGrade}
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold normal-case text-white"
+                    style={{ backgroundColor: INVESTMENT_GRADE_INSUFFICIENT_COLOR }}
+                  >
+                    {t("panel.investmentGradeInsufficient")}
+                  </span>
+                )
+              ) : investmentGrade.result?.status === "unavailable" ||
+                investmentGrade.result?.status === "error" ? (
+                <span
+                  className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold normal-case text-white"
+                  style={{ backgroundColor: INVESTMENT_GRADE_INSUFFICIENT_COLOR }}
+                >
+                  {t("panel.investmentGradeInsufficient")}
+                </span>
+              ) : null
+            }
+          >
+            {investmentGrade.isLoading && (
+              <p className="text-sm text-slate-400">{t("panel.loadingInvestmentGrade")}</p>
+            )}
+            {(investmentGrade.result?.status === "unavailable" ||
+              investmentGrade.result?.status === "error") && (
+              <p className="text-sm text-slate-400">{t("panel.investmentGradeUnavailable")}</p>
+            )}
+            {investmentGrade.result?.status === "loaded" && (
+              <>
+                {investmentGrade.result.data.completenessPct !== null && (
+                  <p className="mb-3 text-xs text-slate-500">
+                    {t("panel.investmentGradeCompletenessText", {
+                      pct: Math.round(investmentGrade.result.data.completenessPct).toString(),
+                    })}
+                  </p>
+                )}
+                <dl className="flex flex-col gap-2.5">
+                  {investmentGrade.result.data.metrics.map((metric) => (
+                    <div key={metric.id} className="flex items-center justify-between gap-2">
+                      <dt className="text-sm text-slate-300">
+                        {t(`panel.investmentGradeMetrics.${metric.id}`)}
+                      </dt>
+                      <dd className="flex shrink-0 items-center gap-2 text-sm">
+                        <span className="text-slate-100">
+                          {metric.score === null ? na : Math.round(metric.score)}
+                        </span>
+                        <span className="w-14 text-right text-xs text-slate-500">
+                          {t("panel.investmentGradeWeightText", { pct: metric.weight.toString() })}
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            )}
+          </CollapsibleSection>
 
           <CollapsibleSection title={t("panel.opportunityZoneTitle")} infoTextKey="info.opportunityZone">
             {opportunityZone.isLoading && (

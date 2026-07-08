@@ -31,7 +31,8 @@
     "load:crime-rates": "tsx loaders/crime-rates.ts",
     "load:chicago-crimes": "tsx loaders/chicago-crimes.ts",
     "load:chicago-permits": "tsx loaders/chicago-permits.ts",
-    "load:chicago-violations": "tsx loaders/chicago-violations.ts"
+    "load:chicago-violations": "tsx loaders/chicago-violations.ts",
+    "load:investment-grade": "tsx loaders/investment-grade.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

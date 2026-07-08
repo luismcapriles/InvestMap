@@ -10,13 +10,15 @@ interface TractRow {
   county_name: string;
   tract_code: string;
   geometry: string;
+  letter_grade: string | null;
 }
 
 export async function GET() {
   const rows = await query<TractRow>(
-    `SELECT geoid, state_fips, county_fips, county_name, tract_code,
-            ST_AsGeoJSON(geom) AS geometry
-     FROM tracts`
+    `SELECT t.geoid, t.state_fips, t.county_fips, t.county_name, t.tract_code,
+            ST_AsGeoJSON(t.geom) AS geometry, ig.letter_grade
+     FROM tracts t
+     LEFT JOIN investment_grade ig ON ig.geoid = t.geoid`
   );
 
   const featureCollection = {
@@ -30,6 +32,7 @@ export async function GET() {
         COUNTY: row.county_fips,
         TRACT: row.tract_code,
         COUNTY_NAME: row.county_name,
+        GRADE: row.letter_grade,
       },
     })),
   };

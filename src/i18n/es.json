@@ -6,6 +6,23 @@
     "title": "Detalles del Sector",
     "tractId": "ID del Sector",
     "county": "Condado",
+    "investmentGradeTitle": "Calificación de Inversión",
+    "investmentGradeInsufficient": "Datos insuficientes",
+    "loadingInvestmentGrade": "Cargando Calificación de Inversión...",
+    "investmentGradeUnavailable": "La Calificación de Inversión aún no se ha cargado para este sector.",
+    "investmentGradeCompletenessText": "Calificado con el {pct}% de los datos",
+    "investmentGradeWeightText": "{pct}% de peso",
+    "investmentGradeMetrics": {
+      "crime": "Delincuencia",
+      "appreciation": "Apreciación",
+      "income": "Ingreso Medio",
+      "transit": "Acceso al Tren",
+      "ownerOccupancy": "Ocupación por Propietario",
+      "schools": "Calidad Escolar",
+      "populationGrowth": "Crecimiento Poblacional",
+      "vacancy": "Vacancia",
+      "rentYield": "Rendimiento de Renta"
+    },
     "opportunityZoneTitle": "Zona de Oportunidad",
     "opportunityZone": {
       "yes": "Sí",
@@ -110,6 +127,7 @@
   },
   "layers": {
     "panelTitle": "Capas de Chicago",
+    "investmentGrade": "Calificación de Inversión",
     "chicagoCrimes": "Mapa de Calor de Delincuencia",
     "chicagoCrimesZoomHint": "Acércate para ver el detalle de delincuencia de Chicago.",
     "chicagoPermits": "Permisos de Construcción",
@@ -122,6 +140,7 @@
   },
   "info": {
     "buttonLabel": "Más información",
+    "investmentGrade": "La Calificación de Inversión combina las métricas del vecindario en un solo puntaje: cada una clasificada en relación con toda el área metropolitana de Chicago y luego ponderada. A+ marca las áreas mejor clasificadas y D las más bajas; es una comparación relativa, no un veredicto absoluto. Las áreas con muy pocos datos muestran 'datos insuficientes.' Las ponderaciones serán ajustables en la próxima actualización.",
     "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente.",
     "grocery": "Distancia al supermercado o tienda de comestibles más cercano y cuántos hay a menos de 1 milla, según OpenStreetMap. El acceso a pie a comestibles suele ser un indicador de conveniencia. La cobertura depende del mapeo comunitario.",
     "hospital": "Distancia al hospital más cercano y cuántos hay a menos de 5 millas, según OpenStreetMap. Es un indicador de cercanía, no una calificación de calidad. La cobertura depende del mapeo comunitario.",
