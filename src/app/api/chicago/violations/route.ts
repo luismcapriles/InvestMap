@@ -19,10 +19,17 @@ interface ViolationPointRow {
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const minLng = Number(searchParams.get("minLng"));
-  const minLat = Number(searchParams.get("minLat"));
-  const maxLng = Number(searchParams.get("maxLng"));
-  const maxLat = Number(searchParams.get("maxLat"));
+  // Number(null) is 0, not NaN — a MISSING param would otherwise silently
+  // become a valid-looking 0 instead of failing validation, so check
+  // presence before converting.
+  const toNumber = (name: string) => {
+    const raw = searchParams.get(name);
+    return raw === null ? NaN : Number(raw);
+  };
+  const minLng = toNumber("minLng");
+  const minLat = toNumber("minLat");
+  const maxLng = toNumber("maxLng");
+  const maxLat = toNumber("maxLat");
 
   if ([minLng, minLat, maxLng, maxLat].some((n) => !Number.isFinite(n))) {
     return NextResponse.json(

@@ -14,6 +14,12 @@ import {
 
 interface TractPanelProps {
   selectedTract: SelectedTract | null;
+  /** True when a search-bar result resolved to a point outside every
+   * tract (Phase 4c Part 2) — shows a clear "outside coverage" message
+   * instead of the normal empty-state prompt. page.tsx clears this the
+   * instant any real tract is selected, by click or by a later search, so
+   * it can never linger alongside (or instead of) real tract data. */
+  searchOutOfCoverage: boolean;
   /** Whether the bulk per-metric scores fetch (page.tsx) has resolved yet
    * — the Investment Grade section shows a loading state until it has. */
   investmentGradeLoading: boolean;
@@ -226,6 +232,7 @@ const CRIME_RISK_BAND_STYLE: Record<
 
 export default function TractPanel({
   selectedTract,
+  searchOutOfCoverage,
   investmentGradeLoading,
   investmentGradeResult,
   investmentGradeScores,
@@ -838,6 +845,8 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
         </>
+      ) : searchOutOfCoverage ? (
+        <p className="text-sm text-slate-400">{t("panel.searchOutOfCoverage")}</p>
       ) : (
         <p className="text-sm text-slate-400">{t("clickPrompt")}</p>
       )}

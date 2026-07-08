@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import mapboxgl, { type LngLatBoundsLike } from "mapbox-gl";
+import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { IL_COUNTY_NAMES } from "@/lib/counties";
 import { CHICAGO_OVERLAYS } from "@/lib/chicagoOverlayLayers";
@@ -18,11 +18,32 @@ import {
   INVESTMENT_GRADE_RECOLOR_DEBOUNCE_MS,
   type InvestmentGradeBand,
 } from "@/lib/investmentGrade";
+import { CHICAGO_METRO_BOUNDS } from "@/lib/mapboxSearch";
+
+/** A location picked from the search bar (Phase 4c) — `id` is a fresh
+ * value (not derived from the coordinates) on every search selection, so
+ * picking the exact same suggestion twice in a row still re-triggers the
+ * fly-to/marker effect below (React state change detection wouldn't fire
+ * on identical lng/lat alone). */
+export interface SearchedLocation {
+  id: string;
+  longitude: number;
+  latitude: number;
+}
 
 export interface SelectedTract {
   geoid: string;
   tractCode: string;
   countyName: string;
+}
+
+/** A tract found to contain a search-bar result (Phase 4c Part 2), or
+ * null if that location fell outside every tract (out of coverage). `id`
+ * mirrors the triggering SearchedLocation's id for the same re-trigger-on-
+ * repeat-selection reason documented there. */
+export interface LocatedTract {
+  id: string;
+  geoid: string;
 }
 
 interface MapViewProps {
@@ -45,17 +66,25 @@ interface MapViewProps {
    * this is populated (the bulk scores fetch hasn't resolved yet), the map
    * shows the server's default-weight GRADE from /api/tracts instead. */
   gradeByGeoid: Record<string, InvestmentGradeBand | null> | null;
+  /** The most recently picked search-bar result (Phase 4c Part 1), or
+   * null — flies the map there and drops a marker. */
+  searchedLocation: SearchedLocation | null;
+  /** Which tract (if any) contains the current searchedLocation (Phase 4c
+   * Part 2, looked up server-side by page.tsx) — selects/highlights it the
+   * exact same way a direct click does. Null searchedLocation-with-no-
+   * tract (out of coverage) is handled entirely in page.tsx/TractPanel;
+   * MapView only ever selects a REAL tract here, never fabricates one. */
+  locatedTract: LocatedTract | null;
 }
 
 const TRACT_SOURCE_ID = "il-tracts";
 const TRACT_FILL_LAYER_ID = "il-tracts-fill";
 const TRACT_LINE_LAYER_ID = "il-tracts-line";
 
-// Bounding box covering Cook, DuPage, Lake, McHenry, and Will counties.
-const CHICAGO_METRO_BOUNDS: LngLatBoundsLike = [
-  [-88.71, 41.11],
-  [-87.52, 42.49],
-];
+/** Never zooms OUT to show a search result — only in, if the map happens
+ * to be more zoomed out than this. Close enough to see individual blocks
+ * without being jarring for an address that's already on screen. */
+const SEARCH_FLY_TO_MIN_ZOOM = 15;
 
 /** Investment Grade fill color, built from the shared A+-D palette in
  * src/lib/investmentGrade.ts. Reads the "grade" FEATURE STATE (not a
@@ -95,16 +124,48 @@ export default function MapView({
   onOverlayStatusChange,
   investmentGradeEnabled,
   gradeByGeoid,
+  searchedLocation,
+  locatedTract,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const selectedIdRef = useRef<number | string | null>(null);
   const overlayControllersRef = useRef<Record<string, ChicagoOverlayController>>({});
   const mapLoadedRef = useRef(false);
+  const searchMarkerRef = useRef<mapboxgl.Marker | null>(null);
   // Maps GEOID -> the numeric feature id Mapbox auto-assigned (generateId)
   // in source-array order, so grade repaints can target one tract via
   // setFeatureState without a full source reload.
   const geoidToFeatureIdRef = useRef<Map<string, number>>(new Map());
+  // The full tracts FeatureCollection, kept around (not just its
+  // geoid->id mapping) so the search-selection effect below can look up a
+  // located tract's TRACT/COUNTY_NAME properties without a second fetch.
+  const tractsDataRef = useRef<GeoJSON.FeatureCollection | null>(null);
+
+  // Selects a tract exactly the way clicking it does: swaps the
+  // "selected" feature-state and calls onSelectTract. The click handler
+  // and the search-driven selection effect (Phase 4c Part 2) both call
+  // this SAME function rather than each reimplementing it.
+  const selectTractByFeatureId = useCallback(
+    (featureId: number, properties: Record<string, unknown>) => {
+      const map = mapRef.current;
+      if (!map) return;
+
+      if (selectedIdRef.current !== null) {
+        map.setFeatureState({ source: TRACT_SOURCE_ID, id: selectedIdRef.current }, { selected: false });
+      }
+      map.setFeatureState({ source: TRACT_SOURCE_ID, id: featureId }, { selected: true });
+      selectedIdRef.current = featureId;
+
+      const countyCode = String(properties.COUNTY ?? "");
+      onSelectTract({
+        geoid: String(properties.GEOID ?? ""),
+        tractCode: String(properties.TRACT ?? ""),
+        countyName: (properties.COUNTY_NAME as string | undefined) ?? IL_COUNTY_NAMES[countyCode] ?? "Unknown",
+      });
+    },
+    [onSelectTract]
+  );
 
   // Read inside the map-load handler so it always sees the latest values
   // without needing to be in the map-creation effect's dependency array
@@ -161,6 +222,7 @@ export default function MapView({
 
     map.on("load", async () => {
       const tractsData = await tractsDataPromise;
+      tractsDataRef.current = tractsData;
 
       map.addSource(TRACT_SOURCE_ID, {
         type: "geojson",
@@ -224,26 +286,7 @@ export default function MapView({
       map.on("click", TRACT_FILL_LAYER_ID, (e) => {
         const feature = e.features?.[0];
         if (!feature || feature.id === undefined) return;
-
-        if (selectedIdRef.current !== null) {
-          map.setFeatureState(
-            { source: TRACT_SOURCE_ID, id: selectedIdRef.current },
-            { selected: false }
-          );
-        }
-        map.setFeatureState(
-          { source: TRACT_SOURCE_ID, id: feature.id },
-          { selected: true }
-        );
-        selectedIdRef.current = feature.id;
-
-        const props = feature.properties ?? {};
-        const countyCode = String(props.COUNTY ?? "");
-        onSelectTract({
-          geoid: String(props.GEOID ?? ""),
-          tractCode: String(props.TRACT ?? ""),
-          countyName: props.COUNTY_NAME ?? IL_COUNTY_NAMES[countyCode] ?? "Unknown",
-        });
+        selectTractByFeatureId(Number(feature.id), feature.properties ?? {});
       });
 
       // Chicago-only visual overlays (Phase 3h) — added above the tract
@@ -279,7 +322,7 @@ export default function MapView({
       map.remove();
       mapRef.current = null;
     };
-  }, [onSelectTract, onOverlayStatusChange, translate]);
+  }, [onSelectTract, onOverlayStatusChange, translate, selectTractByFeatureId]);
 
   // Applies layer-toggle-panel changes to already-created overlay
   // controllers. Deliberately a separate effect from map creation above —
@@ -320,6 +363,48 @@ export default function MapView({
 
     return () => clearTimeout(timer);
   }, [gradeByGeoid]);
+
+  // Flies to and drops a marker for a search-bar result (Phase 4c Part 1),
+  // or removes the marker when the search is cleared (searchedLocation ->
+  // null). Only zooms IN (SEARCH_FLY_TO_MIN_ZOOM), never out, and replaces
+  // any previous search marker rather than stacking them.
+  useEffect(() => {
+    if (!mapLoadedRef.current || !mapRef.current) return;
+    const map = mapRef.current;
+
+    if (!searchedLocation) {
+      searchMarkerRef.current?.remove();
+      searchMarkerRef.current = null;
+      return;
+    }
+
+    searchMarkerRef.current?.remove();
+    searchMarkerRef.current = new mapboxgl.Marker({ color: "#38bdf8" })
+      .setLngLat([searchedLocation.longitude, searchedLocation.latitude])
+      .addTo(map);
+
+    map.flyTo({
+      center: [searchedLocation.longitude, searchedLocation.latitude],
+      zoom: Math.max(map.getZoom(), SEARCH_FLY_TO_MIN_ZOOM),
+      essential: true,
+    });
+  }, [searchedLocation]);
+
+  // Selects a tract found to contain a search result (Phase 4c Part 2),
+  // via the SAME selectTractByFeatureId a direct click uses — looks up
+  // the feature id and properties already sitting in
+  // geoidToFeatureIdRef/tractsDataRef from the initial tracts fetch, no
+  // extra network round-trip. Out-of-coverage searches never reach here
+  // (page.tsx only sets locatedTract when a tract was actually found).
+  useEffect(() => {
+    if (!mapLoadedRef.current || !locatedTract) return;
+
+    const featureId = geoidToFeatureIdRef.current.get(locatedTract.geoid);
+    const feature = featureId !== undefined ? tractsDataRef.current?.features[featureId] : undefined;
+    if (featureId === undefined || !feature) return;
+
+    selectTractByFeatureId(featureId, feature.properties ?? {});
+  }, [locatedTract, selectTractByFeatureId]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

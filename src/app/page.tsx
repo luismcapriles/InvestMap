@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import MapView, { type SelectedTract } from "@/components/MapView";
+import MapView, { type LocatedTract, type SearchedLocation, type SelectedTract } from "@/components/MapView";
 import TractPanel from "@/components/TractPanel";
 import LanguageToggle from "@/components/LanguageToggle";
 import LayerTogglePanel from "@/components/LayerTogglePanel";
 import InvestmentGradeLegend from "@/components/InvestmentGradeLegend";
 import StrategyPanel from "@/components/StrategyPanel";
 import WeightsPanel from "@/components/WeightsPanel";
+import SearchBar from "@/components/SearchBar";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CHICAGO_OVERLAYS } from "@/lib/chicagoOverlayLayers";
 import type { ChicagoOverlayStatus } from "@/lib/chicagoOverlayController";
@@ -44,6 +45,13 @@ function parseStoredWeights(raw: string | null): Record<InvestmentGradeMetricId,
 
 export default function Home() {
   const [selectedTract, setSelectedTract] = useState<SelectedTract | null>(null);
+  const [searchedLocation, setSearchedLocation] = useState<SearchedLocation | null>(null);
+  const [locatedTract, setLocatedTract] = useState<LocatedTract | null>(null);
+  // True only after a search resolves to a point outside every tract —
+  // never set from a direct map click, and cleared as soon as a real
+  // tract is selected by any means, so it can never linger and mislabel
+  // an unrelated tract's panel.
+  const [searchOutOfCoverage, setSearchOutOfCoverage] = useState(false);
   const [overlayEnabled, setOverlayEnabled] = useState<Record<string, boolean>>({});
   const [overlayStatus, setOverlayStatus] = useState<Record<string, ChicagoOverlayStatus>>({});
   const [investmentGradeEnabled, setInvestmentGradeEnabled] = useState(true);
@@ -114,6 +122,7 @@ export default function Home() {
 
   const handleSelectTract = useCallback((tract: SelectedTract | null) => {
     setSelectedTract(tract);
+    setSearchOutOfCoverage(false);
   }, []);
 
   const handleOverlayStatusChange = useCallback((id: string, status: ChicagoOverlayStatus) => {
@@ -126,6 +135,36 @@ export default function Home() {
 
   const handleResetWeights = useCallback(() => {
     setWeights(INVESTMENT_GRADE_DEFAULT_WEIGHTS);
+  }, []);
+
+  // Flies/drops the marker immediately (searchedLocation), then looks up
+  // which tract (if any) contains that point via the PostGIS-backed
+  // /api/tracts/locate route. Found -> locatedTract triggers MapView's
+  // click-equivalent selection (updates selectedTract via the same
+  // onSelectTract path a click uses). Not found -> a real "outside
+  // coverage" state, never a blank or fabricated panel.
+  const handleSelectLocation = useCallback((location: SearchedLocation) => {
+    setSearchedLocation(location);
+    setSearchOutOfCoverage(false);
+
+    fetch(`/api/tracts/locate?lng=${location.longitude}&lat=${location.latitude}`)
+      .then(async (res) => {
+        if (res.status === 404) {
+          setSelectedTract(null);
+          setLocatedTract(null);
+          setSearchOutOfCoverage(true);
+          return;
+        }
+        if (!res.ok) throw new Error(`Locate failed: HTTP ${res.status}`);
+        const data = (await res.json()) as { geoid: string };
+        setLocatedTract({ id: location.id, geoid: data.geoid });
+      })
+      .catch((err) => console.error("Failed to locate tract for search result:", err));
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchedLocation(null);
+    setSearchOutOfCoverage(false);
   }, []);
 
   const layerToggleItems = useMemo(
@@ -143,12 +182,15 @@ export default function Home() {
 
   return (
     <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-5 py-3">
-        <div>
+      <header className="flex items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/95 px-5 py-3">
+        <div className="shrink-0">
           <h1 className="text-lg font-semibold tracking-tight">{t("appTitle")}</h1>
           <p className="text-xs text-slate-400">{t("appSubtitle")}</p>
         </div>
-        <LanguageToggle />
+        <div className="flex flex-1 items-center justify-end gap-4">
+          <SearchBar onSelectLocation={handleSelectLocation} onClear={handleClearSearch} />
+          <LanguageToggle />
+        </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
@@ -159,6 +201,8 @@ export default function Home() {
             onOverlayStatusChange={handleOverlayStatusChange}
             investmentGradeEnabled={investmentGradeEnabled}
             gradeByGeoid={gradeByGeoid}
+            searchedLocation={searchedLocation}
+            locatedTract={locatedTract}
           />
           <div className="absolute left-3 top-3 z-10 flex flex-col gap-3">
             <InvestmentGradeLegend enabled={investmentGradeEnabled} onToggle={setInvestmentGradeEnabled} />
@@ -174,6 +218,7 @@ export default function Home() {
         <div className="w-80 shrink-0">
           <TractPanel
             selectedTract={selectedTract}
+            searchOutOfCoverage={searchOutOfCoverage}
             investmentGradeLoading={bulkScores === null}
             investmentGradeResult={selectedTract ? gradeResultByGeoid.get(selectedTract.geoid) ?? null : null}
             investmentGradeScores={selectedTract ? scoresByGeoid.get(selectedTract.geoid) ?? null : null}

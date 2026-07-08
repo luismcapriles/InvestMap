@@ -2,6 +2,10 @@
   "appTitle": "InvestMap CAP",
   "appSubtitle": "Chicago Metro Investment Map",
   "clickPrompt": "Click a census tract on the map to see its details.",
+  "search": {
+    "placeholder": "Search address, ZIP, or neighborhood",
+    "clear": "Clear search"
+  },
   "panel": {
     "title": "Tract Details",
     "tractId": "Tract ID",
@@ -10,6 +14,7 @@
     "investmentGradeInsufficient": "Insufficient data",
     "loadingInvestmentGrade": "Loading Investment Grade...",
     "investmentGradeUnavailable": "Investment Grade not loaded for this tract yet.",
+    "searchOutOfCoverage": "This location is outside the coverage area, so no Investment Grade is available.",
     "investmentGradeCompletenessText": "Graded on {pct}% of data",
     "investmentGradeWeightText": "{pct}% weight",
     "investmentGradeMetrics": {

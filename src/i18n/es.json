@@ -2,6 +2,10 @@
   "appTitle": "InvestMap CAP",
   "appSubtitle": "Mapa de Inversión del Área Metropolitana de Chicago",
   "clickPrompt": "Haga clic en un sector censal del mapa para ver sus detalles.",
+  "search": {
+    "placeholder": "Buscar dirección, código postal o vecindario",
+    "clear": "Borrar búsqueda"
+  },
   "panel": {
     "title": "Detalles del Sector",
     "tractId": "ID del Sector",
@@ -10,6 +14,7 @@
     "investmentGradeInsufficient": "Datos insuficientes",
     "loadingInvestmentGrade": "Cargando Calificación de Inversión...",
     "investmentGradeUnavailable": "La Calificación de Inversión aún no se ha cargado para este sector.",
+    "searchOutOfCoverage": "Esta ubicación está fuera del área de cobertura, por lo que no hay Calificación de Inversión disponible.",
     "investmentGradeCompletenessText": "Calificado con el {pct}% de los datos",
     "investmentGradeWeightText": "{pct}% de peso",
     "investmentGradeMetrics": {
