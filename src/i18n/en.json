@@ -128,6 +128,7 @@
   "layers": {
     "panelTitle": "Chicago Overlays",
     "investmentGrade": "Investment Grade",
+    "strategyPanelTitle": "Strategy",
     "weightsPanelTitle": "Weights",
     "resetWeights": "Reset to default",
     "activeStrategyLabel": "Strategy",

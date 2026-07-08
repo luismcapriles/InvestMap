@@ -128,6 +128,7 @@
   "layers": {
     "panelTitle": "Capas de Chicago",
     "investmentGrade": "Calificación de Inversión",
+    "strategyPanelTitle": "Estrategia",
     "weightsPanelTitle": "Ponderaciones",
     "resetWeights": "Restablecer valores predeterminados",
     "activeStrategyLabel": "Estrategia",

@@ -6,6 +6,7 @@ import TractPanel from "@/components/TractPanel";
 import LanguageToggle from "@/components/LanguageToggle";
 import LayerTogglePanel from "@/components/LayerTogglePanel";
 import InvestmentGradeLegend from "@/components/InvestmentGradeLegend";
+import StrategyPanel from "@/components/StrategyPanel";
 import WeightsPanel from "@/components/WeightsPanel";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CHICAGO_OVERLAYS } from "@/lib/chicagoOverlayLayers";
@@ -162,7 +163,10 @@ export default function Home() {
           <div className="absolute left-3 top-3 z-10 flex flex-col gap-3">
             <InvestmentGradeLegend enabled={investmentGradeEnabled} onToggle={setInvestmentGradeEnabled} />
             {investmentGradeEnabled && (
-              <WeightsPanel weights={weights} onChange={setWeights} onReset={handleResetWeights} />
+              <>
+                <StrategyPanel weights={weights} onChange={setWeights} onReset={handleResetWeights} />
+                <WeightsPanel weights={weights} onChange={setWeights} onReset={handleResetWeights} />
+              </>
             )}
             <LayerTogglePanel layers={layerToggleItems} onToggle={handleToggleOverlay} />
           </div>
