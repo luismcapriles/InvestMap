@@ -1,5 +1,5 @@
 /**
- * Investment Grade engine (Phase 4a). Two passes in one script:
+ * Investment Grade engine (Phase 4a/4b). Two passes in one script:
  *
  * PART 1 computes each tract's 0-100 percentile-rank score for every
  * metric in INVESTMENT_GRADE_METRICS (src/lib/investmentGrade.ts) and
@@ -18,19 +18,14 @@
  * are available, computed via a UNION ALL across the three nearest-school
  * columns in school_access.
  *
- * PART 2 combines those *_score columns into one composite grade_score per
- * tract: a weighted average using INVESTMENT_GRADE_DEFAULT_WEIGHTS, with
- * any metric a tract lacks simply dropped from both the numerator and the
- * weight total (dividing by only the AVAILABLE weight is what "rescales
- * the rest to sum to 100" — no separate rescaling step needed).
- * completeness_pct records what share of total intended weight was
- * actually available; below INVESTMENT_GRADE_MIN_COMPLETENESS the tract
- * gets no grade_score/letter_grade at all ("insufficient data"). Graded
- * tracts (completeness met) are then percentile-ranked against EACH OTHER
- * on grade_score and banded via bandForGradePercentile — a second
- * percent_rank pass, same reasoning as crime_rates' bands, so each band
- * holds its intended share of graded tracts regardless of how grade_score
- * happens to be distributed.
+ * PART 2 combines those *_score columns into one composite grade_score,
+ * letter_grade, and completeness_pct per tract by calling computeGrades()
+ * in src/lib/investmentGrade.ts with INVESTMENT_GRADE_DEFAULT_WEIGHTS —
+ * the SAME pure function Phase 4b's browser code calls with live,
+ * user-adjustable weights, so server and client can never disagree on what
+ * a grade means. This script only handles the SQL (reading *_score columns
+ * in, writing grade_score/letter_grade/completeness_pct back out); the
+ * math itself lives in exactly one place.
  *
  * Idempotent — resets every computed column before recomputing, so a tract
  * that loses a metric (or crosses the completeness threshold) on a later
@@ -39,11 +34,11 @@
  */
 import { getPool } from "../src/lib/db";
 import {
-  bandForGradePercentile,
+  computeGrades,
   INVESTMENT_GRADE_BANDS,
   INVESTMENT_GRADE_DEFAULT_WEIGHTS,
+  INVESTMENT_GRADE_METRIC_COLUMNS,
   INVESTMENT_GRADE_METRICS,
-  INVESTMENT_GRADE_MIN_COMPLETENESS,
   SCHOOL_TIER_SCORES,
   type InvestmentGradeMetricId,
 } from "../src/lib/investmentGrade";
@@ -71,40 +66,16 @@ const SCHOOLS_RAW_SQL = `
   GROUP BY geoid
 `;
 
-const METRIC_SOURCE: Record<InvestmentGradeMetricId, { column: string; sql: string }> = {
-  crime: {
-    column: "crime_score",
-    sql: `SELECT geoid, crime_index AS raw FROM crime_rates WHERE crime_index IS NOT NULL`,
-  },
-  appreciation: {
-    column: "appreciation_score",
-    sql: `SELECT geoid, pct_appreciation_1yr AS raw FROM market_metrics WHERE pct_appreciation_1yr IS NOT NULL`,
-  },
-  income: {
-    column: "income_score",
-    sql: `SELECT geoid, median_household_income AS raw FROM acs_demographics WHERE median_household_income IS NOT NULL`,
-  },
-  transit: {
-    column: "transit_score",
-    sql: `SELECT geoid, nearest_station_distance_miles AS raw FROM rail_access WHERE nearest_station_distance_miles IS NOT NULL`,
-  },
-  ownerOccupancy: {
-    column: "owner_occupancy_score",
-    sql: `SELECT geoid, pct_owner_occupied AS raw FROM acs_demographics WHERE pct_owner_occupied IS NOT NULL`,
-  },
-  schools: { column: "schools_score", sql: SCHOOLS_RAW_SQL },
-  populationGrowth: {
-    column: "population_growth_score",
-    sql: `SELECT geoid, pct_population_change AS raw FROM acs_demographics WHERE pct_population_change IS NOT NULL`,
-  },
-  vacancy: {
-    column: "vacancy_score",
-    sql: `SELECT geoid, pct_vacant AS raw FROM acs_demographics WHERE pct_vacant IS NOT NULL`,
-  },
-  rentYield: {
-    column: "rent_yield_score",
-    sql: `SELECT geoid, rent_yield_pct AS raw FROM market_metrics WHERE rent_yield_pct IS NOT NULL`,
-  },
+const METRIC_RAW_SQL: Record<InvestmentGradeMetricId, string> = {
+  crime: `SELECT geoid, crime_index AS raw FROM crime_rates WHERE crime_index IS NOT NULL`,
+  appreciation: `SELECT geoid, pct_appreciation_1yr AS raw FROM market_metrics WHERE pct_appreciation_1yr IS NOT NULL`,
+  income: `SELECT geoid, median_household_income AS raw FROM acs_demographics WHERE median_household_income IS NOT NULL`,
+  transit: `SELECT geoid, nearest_station_distance_miles AS raw FROM rail_access WHERE nearest_station_distance_miles IS NOT NULL`,
+  ownerOccupancy: `SELECT geoid, pct_owner_occupied AS raw FROM acs_demographics WHERE pct_owner_occupied IS NOT NULL`,
+  schools: SCHOOLS_RAW_SQL,
+  populationGrowth: `SELECT geoid, pct_population_change AS raw FROM acs_demographics WHERE pct_population_change IS NOT NULL`,
+  vacancy: `SELECT geoid, pct_vacant AS raw FROM acs_demographics WHERE pct_vacant IS NOT NULL`,
+  rentYield: `SELECT geoid, rent_yield_pct AS raw FROM market_metrics WHERE rent_yield_pct IS NOT NULL`,
 };
 
 interface RankedRow {
@@ -129,7 +100,8 @@ async function main() {
   console.log("PART 1: Computing normalized 0-100 scores for each Investment Grade metric...\n");
 
   for (const metric of INVESTMENT_GRADE_METRICS) {
-    const { column, sql } = METRIC_SOURCE[metric.id];
+    const column = INVESTMENT_GRADE_METRIC_COLUMNS[metric.id];
+    const sql = METRIC_RAW_SQL[metric.id];
     const orderDir = metric.direction === "higherIsBetter" ? "ASC" : "DESC";
 
     await pool.query(`UPDATE investment_grade SET ${column} = NULL`);
@@ -164,71 +136,48 @@ async function main() {
 
   await pool.query(`UPDATE investment_grade SET grade_score = NULL, letter_grade = NULL, completeness_pct = NULL`);
 
-  const metricColumns = INVESTMENT_GRADE_METRICS.map((m) => METRIC_SOURCE[m.id].column);
+  const metricColumns = INVESTMENT_GRADE_METRICS.map((m) => INVESTMENT_GRADE_METRIC_COLUMNS[m.id]);
   const { rows: scoreRows } = await pool.query<Record<string, string | null> & { geoid: string }>(
     `SELECT geoid, ${metricColumns.join(", ")} FROM investment_grade`
   );
 
-  interface Composite {
-    geoid: string;
-    gradeScore: number | null;
-    completenessPct: number;
-  }
-
-  const composites: Composite[] = scoreRows.map((row) => {
-    let weightedSum = 0;
-    let availableWeight = 0;
-    for (const metric of INVESTMENT_GRADE_METRICS) {
-      const column = METRIC_SOURCE[metric.id].column;
-      const raw = row[column];
-      const weight = INVESTMENT_GRADE_DEFAULT_WEIGHTS[metric.id];
-      if (raw !== null && weight > 0) {
-        weightedSum += Number(raw) * weight;
-        availableWeight += weight;
-      }
-    }
-    const completeness = availableWeight / 100; // INVESTMENT_GRADE_DEFAULT_WEIGHTS sums to 100
-    const gradeScore =
-      availableWeight > 0 && completeness >= INVESTMENT_GRADE_MIN_COMPLETENESS
-        ? weightedSum / availableWeight
-        : null;
-    return { geoid: row.geoid, gradeScore, completenessPct: completeness * 100 };
-  });
+  // Same shared function the browser calls for live weight adjustment
+  // (Phase 4b) — server and client always agree on what a grade means.
+  const results = computeGrades(
+    scoreRows.map((row) => ({
+      id: row.geoid,
+      scores: Object.fromEntries(
+        INVESTMENT_GRADE_METRICS.map((m) => {
+          const raw = row[INVESTMENT_GRADE_METRIC_COLUMNS[m.id]];
+          return [m.id, raw === null ? null : Number(raw)];
+        })
+      ) as Record<InvestmentGradeMetricId, number | null>,
+    })),
+    { weights: INVESTMENT_GRADE_DEFAULT_WEIGHTS }
+  );
 
   await pool.query(
     `UPDATE investment_grade ig
-     SET grade_score = t.grade_score, completeness_pct = t.completeness_pct
-     FROM unnest($1::text[], $2::numeric[], $3::numeric[]) AS t(geoid, grade_score, completeness_pct)
+     SET grade_score = t.grade_score, letter_grade = t.letter_grade, completeness_pct = t.completeness_pct
+     FROM unnest($1::text[], $2::numeric[], $3::text[], $4::numeric[]) AS t(geoid, grade_score, letter_grade, completeness_pct)
      WHERE ig.geoid = t.geoid`,
-    [composites.map((c) => c.geoid), composites.map((c) => c.gradeScore), composites.map((c) => c.completenessPct)]
+    [
+      results.map((r) => r.id),
+      results.map((r) => r.gradeScore),
+      results.map((r) => r.letterGrade),
+      results.map((r) => r.completenessPct),
+    ]
   );
 
-  const gradedCount = composites.filter((c) => c.gradeScore !== null).length;
-  const insufficientCount = composites.length - gradedCount;
-
-  const { rows: percentileRows } = await pool.query<{ geoid: string; pct: string }>(
-    `SELECT geoid, percent_rank() OVER (ORDER BY grade_score ASC) AS pct
-     FROM investment_grade WHERE grade_score IS NOT NULL`
-  );
+  const gradedCount = results.filter((r) => r.gradeScore !== null).length;
+  const insufficientCount = results.length - gradedCount;
 
   const bandCounts: Record<string, number> = Object.fromEntries(INVESTMENT_GRADE_BANDS.map((b) => [b, 0]));
-  const banded = percentileRows.map((row) => {
-    const band = bandForGradePercentile(Number(row.pct));
-    bandCounts[band] += 1;
-    return { geoid: row.geoid, band };
-  });
-
-  if (banded.length > 0) {
-    await pool.query(
-      `UPDATE investment_grade ig
-       SET letter_grade = t.band
-       FROM unnest($1::text[], $2::text[]) AS t(geoid, band)
-       WHERE ig.geoid = t.geoid`,
-      [banded.map((b) => b.geoid), banded.map((b) => b.band)]
-    );
+  for (const r of results) {
+    if (r.letterGrade) bandCounts[r.letterGrade] += 1;
   }
 
-  console.log(`\nTotal tracts: ${composites.length.toLocaleString()}`);
+  console.log(`\nTotal tracts: ${results.length.toLocaleString()}`);
   console.log(`Graded: ${gradedCount.toLocaleString()}  Insufficient data: ${insufficientCount.toLocaleString()}`);
   console.log("Grade bands (of graded tracts):");
   for (const band of INVESTMENT_GRADE_BANDS) {

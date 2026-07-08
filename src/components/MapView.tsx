@@ -15,6 +15,8 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   INVESTMENT_GRADE_BAND_COLORS,
   INVESTMENT_GRADE_INSUFFICIENT_COLOR,
+  INVESTMENT_GRADE_RECOLOR_DEBOUNCE_MS,
+  type InvestmentGradeBand,
 } from "@/lib/investmentGrade";
 
 export interface SelectedTract {
@@ -35,6 +37,14 @@ interface MapViewProps {
    * layer, on by default) or shown in the plain flat color from before
    * Phase 4a. */
   investmentGradeEnabled: boolean;
+  /** Every tract's CURRENT letter grade under whatever weights are active
+   * right now (Phase 4b) — null/absent means "insufficient data" (gray).
+   * Recomputed live in page.tsx as the weight sliders move; MapView just
+   * repaints feature-state from whatever this is on each change, debounced
+   * so a fast drag doesn't repaint ~1,900 features every frame. Before
+   * this is populated (the bulk scores fetch hasn't resolved yet), the map
+   * shows the server's default-weight GRADE from /api/tracts instead. */
+  gradeByGeoid: Record<string, InvestmentGradeBand | null> | null;
 }
 
 const TRACT_SOURCE_ID = "il-tracts";
@@ -48,11 +58,14 @@ const CHICAGO_METRO_BOUNDS: LngLatBoundsLike = [
 ];
 
 /** Investment Grade fill color, built from the shared A+-D palette in
- * src/lib/investmentGrade.ts. When off, tracts fall back to the flat color
- * used before Phase 4a. Selection is shown via the line layer's highlight
- * (see TRACT_LINE_LAYER_ID below) rather than swapping the fill to blue —
- * with real grade data in the fill, hiding it behind a "selected" color
- * would bury the one thing you clicked the tract to see.
+ * src/lib/investmentGrade.ts. Reads the "grade" FEATURE STATE (not a
+ * GeoJSON property) so it can be repainted per tract without re-fetching
+ * or re-setting the whole source — see applyGrade()/the debounced effect
+ * below. When off, tracts fall back to the flat color used before Phase
+ * 4a. Selection is shown via the line layer's highlight (see
+ * TRACT_LINE_LAYER_ID below) rather than swapping the fill to blue — with
+ * real grade data in the fill, hiding it behind a "selected" color would
+ * bury the one thing you clicked the tract to see.
  */
 function fillColorExpression(investmentGradeEnabled: boolean): mapboxgl.DataDrivenPropertyValueSpecification<string> {
   if (!investmentGradeEnabled) {
@@ -60,7 +73,7 @@ function fillColorExpression(investmentGradeEnabled: boolean): mapboxgl.DataDriv
   }
   return [
     "match",
-    ["get", "GRADE"],
+    ["feature-state", "grade"],
     "A+", INVESTMENT_GRADE_BAND_COLORS["A+"],
     "A", INVESTMENT_GRADE_BAND_COLORS.A,
     "B", INVESTMENT_GRADE_BAND_COLORS.B,
@@ -81,12 +94,17 @@ export default function MapView({
   overlayEnabled,
   onOverlayStatusChange,
   investmentGradeEnabled,
+  gradeByGeoid,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const selectedIdRef = useRef<number | string | null>(null);
   const overlayControllersRef = useRef<Record<string, ChicagoOverlayController>>({});
   const mapLoadedRef = useRef(false);
+  // Maps GEOID -> the numeric feature id Mapbox auto-assigned (generateId)
+  // in source-array order, so grade repaints can target one tract via
+  // setFeatureState without a full source reload.
+  const geoidToFeatureIdRef = useRef<Map<string, number>>(new Map());
 
   // Read inside the map-load handler so it always sees the latest values
   // without needing to be in the map-creation effect's dependency array
@@ -135,12 +153,27 @@ export default function MapView({
 
     map.addControl(new mapboxgl.NavigationControl(), "top-right");
 
-    map.on("load", () => {
+    // Fetched here (not handed to Mapbox as a source URL) so the feature
+    // array order — and therefore each feature's generateId'd numeric id
+    // — is known up front, letting grade repaints target features by
+    // GEOID via setFeatureState instead of reloading the whole source.
+    const tractsDataPromise = fetch("/api/tracts").then((res) => res.json());
+
+    map.on("load", async () => {
+      const tractsData = await tractsDataPromise;
+
       map.addSource(TRACT_SOURCE_ID, {
         type: "geojson",
-        data: "/api/tracts",
+        data: tractsData,
         generateId: true,
       });
+
+      const geoidToFeatureId = new Map<string, number>();
+      tractsData.features.forEach((feature: GeoJSON.Feature, index: number) => {
+        const geoid = feature.properties?.GEOID;
+        if (geoid) geoidToFeatureId.set(geoid, index);
+      });
+      geoidToFeatureIdRef.current = geoidToFeatureId;
 
       map.addLayer({
         id: TRACT_FILL_LAYER_ID,
@@ -171,6 +204,15 @@ export default function MapView({
           ],
         },
       });
+
+      // Seeds fill-color's feature-state from the server's default-weight
+      // GRADE (already in each feature's properties) so the map is
+      // correctly colored immediately, before page.tsx's bulk per-metric
+      // scores fetch resolves and starts driving live-weighted repaints.
+      for (const id of geoidToFeatureId.values()) {
+        const feature = tractsData.features[id];
+        map.setFeatureState({ source: TRACT_SOURCE_ID, id }, { grade: feature.properties?.GRADE ?? null });
+      }
 
       map.on("mouseenter", TRACT_FILL_LAYER_ID, () => {
         map.getCanvas().style.cursor = "pointer";
@@ -259,6 +301,25 @@ export default function MapView({
     map.setPaintProperty(TRACT_FILL_LAYER_ID, "fill-color", fillColorExpression(investmentGradeEnabled));
     map.setPaintProperty(TRACT_FILL_LAYER_ID, "fill-opacity", fillOpacityExpression(investmentGradeEnabled));
   }, [investmentGradeEnabled]);
+
+  // Repaints every tract's grade feature-state when the live-weighted
+  // grades change (Phase 4b weight sliders). Debounced — computeGrades
+  // itself is cheap and page.tsx recomputes it on every slider tick, but
+  // ~1,900 setFeatureState calls per tick would not stay smooth while
+  // dragging, so only the last tick within the debounce window actually
+  // repaints the map.
+  useEffect(() => {
+    if (!mapLoadedRef.current || !mapRef.current || !gradeByGeoid) return;
+    const map = mapRef.current;
+
+    const timer = setTimeout(() => {
+      for (const [geoid, id] of geoidToFeatureIdRef.current) {
+        map.setFeatureState({ source: TRACT_SOURCE_ID, id }, { grade: gradeByGeoid[geoid] ?? null });
+      }
+    }, INVESTMENT_GRADE_RECOLOR_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [gradeByGeoid]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

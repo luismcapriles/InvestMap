@@ -7,11 +7,28 @@ import type { SelectedTract } from "./MapView";
 import {
   INVESTMENT_GRADE_BAND_COLORS,
   INVESTMENT_GRADE_INSUFFICIENT_COLOR,
-  type InvestmentGradeBand,
+  INVESTMENT_GRADE_METRICS,
+  type InvestmentGradeMetricId,
+  type InvestmentGradeResult,
 } from "@/lib/investmentGrade";
 
 interface TractPanelProps {
   selectedTract: SelectedTract | null;
+  /** Whether the bulk per-metric scores fetch (page.tsx) has resolved yet
+   * — the Investment Grade section shows a loading state until it has. */
+  investmentGradeLoading: boolean;
+  /** The selected tract's live-computed grade (Phase 4b: reflects
+   * whatever weights are currently set), looked up by page.tsx from the
+   * same computeGrades() result driving the map, or null if not (yet)
+   * available. */
+  investmentGradeResult: InvestmentGradeResult | null;
+  /** The selected tract's normalized 0-100 score per metric — weight-
+   * independent, so this doesn't change as sliders move, only the
+   * composite result above does. */
+  investmentGradeScores: Partial<Record<InvestmentGradeMetricId, number | null>> | null;
+  /** Current weights, used only to show each metric's effective share (%)
+   * in the breakdown — the actual grading happens in page.tsx. */
+  investmentGradeWeights: Record<InvestmentGradeMetricId, number>;
 }
 
 interface Demographics {
@@ -112,20 +129,6 @@ interface MarketMetrics {
   source: string;
 }
 
-interface InvestmentGradeMetricResult {
-  id: string;
-  score: number | null;
-  weight: number;
-}
-
-interface InvestmentGrade {
-  geoid: string;
-  gradeScore: number | null;
-  letterGrade: InvestmentGradeBand | null;
-  completenessPct: number | null;
-  metrics: InvestmentGradeMetricResult[];
-}
-
 interface CrimeRates {
   geoid: string;
   agencyName: string | null;
@@ -221,13 +224,21 @@ const CRIME_RISK_BAND_STYLE: Record<
   very_high: { emoji: "🔴", labelKey: "very_high", badgeClass: "bg-rose-500/20 text-rose-300" },
 };
 
-export default function TractPanel({ selectedTract }: TractPanelProps) {
+export default function TractPanel({
+  selectedTract,
+  investmentGradeLoading,
+  investmentGradeResult,
+  investmentGradeScores,
+  investmentGradeWeights,
+}: TractPanelProps) {
   const { t } = useLanguage();
   const geoid = selectedTract?.geoid ?? null;
 
-  const investmentGrade = useTractLayer<InvestmentGrade>(
-    geoid ? `/api/tracts/${geoid}/investment-grade` : null
+  const investmentGradeTotalWeight = INVESTMENT_GRADE_METRICS.reduce(
+    (sum, m) => sum + investmentGradeWeights[m.id],
+    0
   );
+
   const demographics = useTractLayer<Demographics>(
     geoid ? `/api/tracts/${geoid}/demographics` : null
   );
@@ -284,13 +295,13 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
             title={t("panel.investmentGradeTitle")}
             infoTextKey="info.investmentGrade"
             headline={
-              investmentGrade.result?.status === "loaded" ? (
-                investmentGrade.result.data.letterGrade ? (
+              !investmentGradeLoading ? (
+                investmentGradeResult?.letterGrade ? (
                   <span
                     className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-sm font-bold normal-case text-white"
-                    style={{ backgroundColor: INVESTMENT_GRADE_BAND_COLORS[investmentGrade.result.data.letterGrade] }}
+                    style={{ backgroundColor: INVESTMENT_GRADE_BAND_COLORS[investmentGradeResult.letterGrade] }}
                   >
-                    {investmentGrade.result.data.letterGrade}
+                    {investmentGradeResult.letterGrade}
                   </span>
                 ) : (
                   <span
@@ -300,49 +311,43 @@ export default function TractPanel({ selectedTract }: TractPanelProps) {
                     {t("panel.investmentGradeInsufficient")}
                   </span>
                 )
-              ) : investmentGrade.result?.status === "unavailable" ||
-                investmentGrade.result?.status === "error" ? (
-                <span
-                  className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold normal-case text-white"
-                  style={{ backgroundColor: INVESTMENT_GRADE_INSUFFICIENT_COLOR }}
-                >
-                  {t("panel.investmentGradeInsufficient")}
-                </span>
               ) : null
             }
           >
-            {investmentGrade.isLoading && (
+            {investmentGradeLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingInvestmentGrade")}</p>
             )}
-            {(investmentGrade.result?.status === "unavailable" ||
-              investmentGrade.result?.status === "error") && (
+            {!investmentGradeLoading && (!investmentGradeResult || !investmentGradeScores) && (
               <p className="text-sm text-slate-400">{t("panel.investmentGradeUnavailable")}</p>
             )}
-            {investmentGrade.result?.status === "loaded" && (
+            {!investmentGradeLoading && investmentGradeResult && investmentGradeScores && (
               <>
-                {investmentGrade.result.data.completenessPct !== null && (
-                  <p className="mb-3 text-xs text-slate-500">
-                    {t("panel.investmentGradeCompletenessText", {
-                      pct: Math.round(investmentGrade.result.data.completenessPct).toString(),
-                    })}
-                  </p>
-                )}
+                <p className="mb-3 text-xs text-slate-500">
+                  {t("panel.investmentGradeCompletenessText", {
+                    pct: Math.round(investmentGradeResult.completenessPct).toString(),
+                  })}
+                </p>
                 <dl className="flex flex-col gap-2.5">
-                  {investmentGrade.result.data.metrics.map((metric) => (
-                    <div key={metric.id} className="flex items-center justify-between gap-2">
-                      <dt className="text-sm text-slate-300">
-                        {t(`panel.investmentGradeMetrics.${metric.id}`)}
-                      </dt>
-                      <dd className="flex shrink-0 items-center gap-2 text-sm">
-                        <span className="text-slate-100">
-                          {metric.score === null ? na : Math.round(metric.score)}
-                        </span>
-                        <span className="w-14 text-right text-xs text-slate-500">
-                          {t("panel.investmentGradeWeightText", { pct: metric.weight.toString() })}
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
+                  {INVESTMENT_GRADE_METRICS.map((metric) => {
+                    const score = investmentGradeScores[metric.id] ?? null;
+                    const share =
+                      investmentGradeTotalWeight > 0
+                        ? (investmentGradeWeights[metric.id] / investmentGradeTotalWeight) * 100
+                        : 0;
+                    return (
+                      <div key={metric.id} className="flex items-center justify-between gap-2">
+                        <dt className="text-sm text-slate-300">{t(metric.labelKey)}</dt>
+                        <dd className="flex shrink-0 items-center gap-2 text-sm">
+                          <span className="text-slate-100">
+                            {score === null ? na : Math.round(score)}
+                          </span>
+                          <span className="w-14 text-right text-xs text-slate-500">
+                            {t("panel.investmentGradeWeightText", { pct: share.toFixed(0) })}
+                          </span>
+                        </dd>
+                      </div>
+                    );
+                  })}
                 </dl>
               </>
             )}
