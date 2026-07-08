@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { CHICAGO_OVERLAY_MAX_POINTS } from "@/lib/chicagoOverlays";
+
+export const dynamic = "force-dynamic";
+
+interface ViolationPointRow {
+  id: string;
+  violation_code: string | null;
+  violation_description: string | null;
+  occurred_at: string;
+  geometry: string;
+}
+
+/**
+ * Returns Chicago building violation points inside the requested viewport
+ * only — never the full table. VISUAL OVERLAY ONLY, same as
+ * /api/chicago/crimes (see that route for the shared bbox/limit pattern).
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const minLng = Number(searchParams.get("minLng"));
+  const minLat = Number(searchParams.get("minLat"));
+  const maxLng = Number(searchParams.get("maxLng"));
+  const maxLat = Number(searchParams.get("maxLat"));
+
+  if ([minLng, minLat, maxLng, maxLat].some((n) => !Number.isFinite(n))) {
+    return NextResponse.json(
+      { error: "minLng, minLat, maxLng, and maxLat query params are required and must be numbers." },
+      { status: 400 }
+    );
+  }
+
+  const rows = await query<ViolationPointRow>(
+    `SELECT id, violation_code, violation_description, occurred_at,
+            ST_AsGeoJSON(geom) AS geometry
+     FROM chicago_violations
+     WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
+     LIMIT $5`,
+    [minLng, minLat, maxLng, maxLat, CHICAGO_OVERLAY_MAX_POINTS]
+  );
+
+  const featureCollection = {
+    type: "FeatureCollection" as const,
+    features: rows.map((row) => ({
+      type: "Feature" as const,
+      geometry: JSON.parse(row.geometry),
+      properties: {
+        id: row.id,
+        violationCode: row.violation_code,
+        violationDescription: row.violation_description,
+        occurredAt: row.occurred_at,
+      },
+    })),
+  };
+
+  return NextResponse.json(featureCollection);
+}

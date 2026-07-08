@@ -446,3 +446,71 @@ CREATE TABLE IF NOT EXISTS crime_rates (
 ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS crime_index NUMERIC;
 ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS crime_risk_band TEXT;
+
+-- Phase 3h: Chicago-only VISUAL overlays (crime heatmap, permits,
+-- violations — see src/lib/chicagoOverlays.ts for the shared window/zoom
+-- constants). These are rendered straight from their own tables onto the
+-- map and are NEVER joined to tracts, NEVER read by any tract API route,
+-- and NEVER feed the Investment Grade or any other tract score.
+--
+-- Each loader TRUNCATEs and fully reloads its table on every run, since the
+-- pull window (last N months) slides forward each time — there's no
+-- incremental append, so a stale out-of-window row can never linger.
+--
+-- chicago_overlay_loads: one row per overlay layer, recording what the most
+-- recent loader run actually pulled — shown to the maintainer (not the map
+-- UI) as a record of the pull date and window, per Phase 3h's requirement
+-- to record rather than silently re-pull.
+CREATE TABLE IF NOT EXISTS chicago_overlay_loads (
+  layer_id TEXT PRIMARY KEY,
+  window_start TIMESTAMPTZ NOT NULL,
+  window_end TIMESTAMPTZ NOT NULL,
+  row_count INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  pulled_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Layer 9a: Chicago reported crimes ("Crimes - 2001 to Present"), last N
+-- months only. id is the Socrata dataset's own row id (stable across runs).
+CREATE TABLE IF NOT EXISTS chicago_crimes (
+  id TEXT PRIMARY KEY,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  primary_type TEXT,
+  description TEXT,
+  location_description TEXT,
+  arrest BOOLEAN,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chicago_crimes_geom_idx ON chicago_crimes USING GIST (geom);
+
+-- Layer 9b: Chicago building permits ("Building Permits"), last N months
+-- only, by issue_date.
+CREATE TABLE IF NOT EXISTS chicago_permits (
+  id TEXT PRIMARY KEY,
+  permit_number TEXT,
+  permit_type TEXT,
+  work_description TEXT,
+  issued_at TIMESTAMPTZ NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chicago_permits_geom_idx ON chicago_permits USING GIST (geom);
+
+-- Layer 9c: Chicago building/code violations ("Building Violations"), last
+-- N months only, by violation_date.
+CREATE TABLE IF NOT EXISTS chicago_violations (
+  id TEXT PRIMARY KEY,
+  violation_code TEXT,
+  violation_description TEXT,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  geom GEOMETRY(Point, 4326) NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chicago_violations_geom_idx ON chicago_violations USING GIST (geom);

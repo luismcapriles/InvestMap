@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import mapboxgl, { type LngLatBoundsLike } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { IL_COUNTY_NAMES } from "@/lib/counties";
+import { CHICAGO_OVERLAYS } from "@/lib/chicagoOverlayLayers";
+import {
+  createChicagoOverlayController,
+  type ChicagoOverlayController,
+  type ChicagoOverlayStatus,
+} from "@/lib/chicagoOverlayController";
+import { CHICAGO_OVERLAY_FETCH_DEBOUNCE_MS } from "@/lib/chicagoOverlays";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface SelectedTract {
   geoid: string;
@@ -13,6 +21,12 @@ export interface SelectedTract {
 
 interface MapViewProps {
   onSelectTract: (tract: SelectedTract | null) => void;
+  /** Which Chicago overlays (by id, see chicagoOverlayLayers.ts) are
+   * currently switched on in the layer-toggle panel. */
+  overlayEnabled: Record<string, boolean>;
+  /** Reports each overlay's live status (zoomed out too far, loading,
+   * point count) back up so the toggle panel can show a "zoom in" hint. */
+  onOverlayStatusChange: (id: string, status: ChicagoOverlayStatus) => void;
 }
 
 const TRACT_SOURCE_ID = "il-tracts";
@@ -25,10 +39,32 @@ const CHICAGO_METRO_BOUNDS: LngLatBoundsLike = [
   [-87.52, 42.49],
 ];
 
-export default function MapView({ onSelectTract }: MapViewProps) {
+export default function MapView({ onSelectTract, overlayEnabled, onOverlayStatusChange }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const selectedIdRef = useRef<number | string | null>(null);
+  const overlayControllersRef = useRef<Record<string, ChicagoOverlayController>>({});
+  const mapLoadedRef = useRef(false);
+
+  // Read inside the map-load handler so it always sees the latest values
+  // without needing to be in the map-creation effect's dependency array
+  // (which must stay stable — recreating the whole map on every toggle
+  // would be very wasteful).
+  const overlayEnabledRef = useRef(overlayEnabled);
+  useEffect(() => {
+    overlayEnabledRef.current = overlayEnabled;
+  }, [overlayEnabled]);
+
+  // Same "stable function, latest value via ref" pattern for popup label
+  // translation — clustered-overlay popups (permits, violations) call this
+  // when built, so switching language updates future popups without
+  // recreating the map or its overlay controllers.
+  const { t } = useLanguage();
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+  const translate = useCallback((key: string) => tRef.current(key), []);
 
   useEffect(() => {
     const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -130,13 +166,53 @@ export default function MapView({ onSelectTract }: MapViewProps) {
           countyName: props.COUNTY_NAME ?? IL_COUNTY_NAMES[countyCode] ?? "Unknown",
         });
       });
+
+      // Chicago-only visual overlays (Phase 3h) — added above the tract
+      // layers so they render on top. Each starts off; the toggle panel
+      // turns them on via the separate effect below.
+      for (const config of CHICAGO_OVERLAYS) {
+        const controller = createChicagoOverlayController(
+          map,
+          config,
+          (status) => onOverlayStatusChange(config.id, status),
+          translate
+        );
+        overlayControllersRef.current[config.id] = controller;
+        controller.setEnabled(Boolean(overlayEnabledRef.current[config.id]));
+      }
+
+      let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+      map.on("moveend", () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          for (const controller of Object.values(overlayControllersRef.current)) {
+            controller.refresh();
+          }
+        }, CHICAGO_OVERLAY_FETCH_DEBOUNCE_MS);
+      });
+
+      mapLoadedRef.current = true;
     });
 
     return () => {
+      mapLoadedRef.current = false;
+      overlayControllersRef.current = {};
       map.remove();
       mapRef.current = null;
     };
-  }, [onSelectTract]);
+  }, [onSelectTract, onOverlayStatusChange, translate]);
+
+  // Applies layer-toggle-panel changes to already-created overlay
+  // controllers. Deliberately a separate effect from map creation above —
+  // overlayEnabled changes on every toggle click and must never recreate
+  // the map itself.
+  useEffect(() => {
+    if (!mapLoadedRef.current) return;
+    for (const config of CHICAGO_OVERLAYS) {
+      const controller = overlayControllersRef.current[config.id];
+      controller?.setEnabled(Boolean(overlayEnabled[config.id]));
+    }
+  }, [overlayEnabled]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

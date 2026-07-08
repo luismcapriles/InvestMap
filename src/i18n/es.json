@@ -108,6 +108,18 @@
     "english": "Inglés",
     "spanish": "Español"
   },
+  "layers": {
+    "panelTitle": "Capas de Chicago",
+    "chicagoCrimes": "Mapa de Calor de Delincuencia",
+    "chicagoCrimesZoomHint": "Acércate para ver el detalle de delincuencia de Chicago.",
+    "chicagoPermits": "Permisos de Construcción",
+    "chicagoPermitsZoomHint": "Acércate para ver el detalle de permisos de Chicago.",
+    "chicagoViolations": "Infracciones de Construcción",
+    "chicagoViolationsZoomHint": "Acércate para ver el detalle de infracciones de Chicago.",
+    "popupIssueDateLabel": "Fecha de Emisión",
+    "popupCodeLabel": "Código",
+    "popupDateLabel": "Fecha"
+  },
   "info": {
     "buttonLabel": "Más información",
     "opportunityZone": "Un sector censal de bajos ingresos designado por el gobierno federal donde los inversionistas pueden recibir beneficios fiscales sobre las ganancias de capital por una inversión calificada a largo plazo (normalmente mantenida 10 años o más). Indica una posible ventaja fiscal, no la calidad del vecindario, y las zonas designadas cambian con el tiempo, así que revisa la fecha de la fuente.",
@@ -117,6 +129,9 @@
     "flood": "La porción de este sector censal dentro de una zona de alto riesgo de inundación de FEMA (un Área Especial de Riesgo de Inundación, la llanura aluvial con 1% de probabilidad anual), según la Capa Nacional de Riesgo de Inundación de FEMA. Las zonas de alto riesgo suelen requerir seguro contra inundaciones y pueden afectar los costos y la reventa. Algunas áreas no están mapeadas o están sin determinar.",
     "school": "La designación sumativa de ISBE (la calificación escolar oficial de Illinois, de Exemplary a Intensive) de las escuelas primaria, intermedia y secundaria más cercanas. Se basa en la cercanía, no en los límites oficiales de asignación escolar, que Illinois no publica de manera uniforme. Según el Illinois Report Card. Se muestra aquí como una calificación simple de A a F para mayor claridad (A = Exemplary hasta F = Intensive); el término oficial de ISBE también se indica como referencia.",
     "marketMetrics": "Valor típico de la vivienda y renta del código postal de este sector censal, con apreciación a 1 y 5 años, según los índices publicados de Zillow (ZHVI y ZORI). Se muestra a resolución de código postal, por lo que sectores cercanos en el mismo código postal comparten estos números. La cobertura de renta es más limitada que la de valor; algunas áreas muestran 'no disponible.' La cifra de rendimiento de renta es una aproximación bruta, no un rendimiento real.",
-    "crime": "Un nivel general de riesgo de delincuencia que combina delitos violentos y contra la propiedad, clasificado en relación con toda el área metropolitana de Chicago: Bajo es el cuarto más seguro de los sectores y Muy Alto el más alto. Los delitos violentos tienen un peso algo mayor. Expande para ver las tasas subyacentes, la agencia de origen y el año."
+    "crime": "Un nivel general de riesgo de delincuencia que combina delitos violentos y contra la propiedad, clasificado en relación con toda el área metropolitana de Chicago: Bajo es el cuarto más seguro de los sectores y Muy Alto el más alto. Los delitos violentos tienen un peso algo mayor. Expande para ver las tasas subyacentes, la agencia de origen y el año.",
+    "chicagoCrimes": "Delitos individuales reportados en la ciudad de Chicago durante los últimos 12 meses, como mapa de calor. Solo para Chicago y solo visual: no afecta la Calificación de Inversión. Úsalo para ver patrones a nivel de cuadra que la tasa de delincuencia de toda la ciudad no puede mostrar.",
+    "chicagoPermits": "Permisos de construcción emitidos en Chicago durante los últimos 12 meses: una señal visual de dónde ocurren la construcción y la inversión. Solo para Chicago, solo visual.",
+    "chicagoViolations": "Infracciones de construcción y de código registradas en Chicago durante los últimos 12 meses: una señal visual de descuido o deterioro. Solo para Chicago, solo visual."
   }
 }

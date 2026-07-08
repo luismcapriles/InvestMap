@@ -28,7 +28,10 @@
     "load:fbi-agencies": "tsx loaders/fbi-agencies.ts",
     "load:places": "tsx loaders/places.ts",
     "load:tract-agency-crosswalk": "tsx loaders/tract-agency-crosswalk.ts",
-    "load:crime-rates": "tsx loaders/crime-rates.ts"
+    "load:crime-rates": "tsx loaders/crime-rates.ts",
+    "load:chicago-crimes": "tsx loaders/chicago-crimes.ts",
+    "load:chicago-permits": "tsx loaders/chicago-permits.ts",
+    "load:chicago-violations": "tsx loaders/chicago-violations.ts"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

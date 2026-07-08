@@ -108,6 +108,18 @@
     "english": "English",
     "spanish": "Spanish"
   },
+  "layers": {
+    "panelTitle": "Chicago Overlays",
+    "chicagoCrimes": "Crime Heatmap",
+    "chicagoCrimesZoomHint": "Zoom in to see Chicago crime detail.",
+    "chicagoPermits": "Building Permits",
+    "chicagoPermitsZoomHint": "Zoom in to see Chicago permit detail.",
+    "chicagoViolations": "Building Violations",
+    "chicagoViolationsZoomHint": "Zoom in to see Chicago violation detail.",
+    "popupIssueDateLabel": "Issue Date",
+    "popupCodeLabel": "Code",
+    "popupDateLabel": "Date"
+  },
   "info": {
     "buttonLabel": "More information",
     "opportunityZone": "A federally designated lower-income census tract where investors can receive capital-gains tax benefits for a qualifying long-term investment (typically held 10+ years). It flags a potential tax advantage, not neighborhood quality — and the designated areas change over time, so check the source date.",
@@ -117,6 +129,9 @@
     "flood": "The share of this tract inside a FEMA high-risk flood area (a Special Flood Hazard Area, the 1%-annual-chance floodplain), from FEMA's National Flood Hazard Layer. High-risk areas usually require flood insurance and can affect costs and resale. Some areas are unmapped or not determined.",
     "school": "The ISBE summative designation (Illinois's official school rating, from Exemplary down to Intensive) of the nearest elementary, middle, and high schools. Based on proximity, not official attendance boundaries, which Illinois doesn't publish uniformly. From the Illinois Report Card. Shown here as a simple A-F grade for readability (A = Exemplary down to F = Intensive); the official ISBE term is also listed for reference.",
     "marketMetrics": "Typical home value and rent for this tract's ZIP code, with 1-year and 5-year appreciation, from Zillow's published indexes (ZHVI and ZORI). Shown at ZIP-code resolution, so nearby tracts in the same ZIP share these numbers. Rent coverage is thinner than value; some areas show 'not available.' The rent-yield figure is a gross proxy, not a true return.",
-    "crime": "An overall crime-risk level combining violent and property crime, ranked relative to the whole Chicago metro — Low is the safest quarter of tracts, Very High the highest. Violent crime is weighted a bit more heavily. Expand for the underlying rates, source agency, and year."
+    "crime": "An overall crime-risk level combining violent and property crime, ranked relative to the whole Chicago metro — Low is the safest quarter of tracts, Very High the highest. Violent crime is weighted a bit more heavily. Expand for the underlying rates, source agency, and year.",
+    "chicagoCrimes": "Individual reported crimes in the City of Chicago over the last 12 months, as a heatmap. Chicago only and visual only — it doesn't affect the Investment Grade. Use it to see block-level patterns the citywide crime rate can't show.",
+    "chicagoPermits": "Building permits issued in Chicago over the last 12 months — a visual signal of where construction and investment are happening. Chicago only, visual only.",
+    "chicagoViolations": "Building and code violations recorded in Chicago over the last 12 months — a visual signal of neglect or distress. Chicago only, visual only."
   }
 }
