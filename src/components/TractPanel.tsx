@@ -11,6 +11,32 @@ import {
   type InvestmentGradeMetricId,
   type InvestmentGradeResult,
 } from "@/lib/investmentGrade";
+import {
+  formatCurrency,
+  formatDate,
+  formatMiles,
+  formatNumber,
+  formatPercent,
+  formatPopulationChange,
+  formatRate,
+  formatSignedPercent,
+  formatStationName,
+} from "@/lib/formatters";
+import {
+  CRIME_RISK_BAND_STYLE,
+  schoolGrade,
+  type CrimeRates,
+  type Demographics,
+  type FloodRisk,
+  type GroceryAccess,
+  type HospitalAccess,
+  type MarketMetrics,
+  type OpportunityZone,
+  type ParkAccess,
+  type RailAccess,
+  type SchoolAccess,
+} from "@/lib/tractData";
+import ReportGenerator from "./ReportGenerator";
 
 interface TractPanelProps {
   selectedTract: SelectedTract | null;
@@ -36,199 +62,6 @@ interface TractPanelProps {
    * in the breakdown — the actual grading happens in page.tsx. */
   investmentGradeWeights: Record<InvestmentGradeMetricId, number>;
 }
-
-interface Demographics {
-  geoid: string;
-  medianHouseholdIncome: number | null;
-  pctOwnerOccupied: number | null;
-  pctVacant: number | null;
-  totalPopulation: number | null;
-  pctHispanicLatino: number | null;
-  medianHomeValue: number | null;
-  medianGrossRent: number | null;
-  populationChange: number | null;
-  pctPopulationChange: number | null;
-  populationChangeVintage: string | null;
-  acsVintage: string;
-  source: string;
-}
-
-interface OpportunityZone {
-  geoid: string;
-  status: "yes" | "no" | "uncertain";
-  matched2010TractGeoid: string | null;
-  vintage: string | null;
-  source: string;
-  sourceKind: string | null;
-  coverageDate: string | null;
-}
-
-interface RailStationSummary {
-  id: string;
-  name: string;
-  agency: string;
-}
-
-interface RailAccess {
-  geoid: string;
-  nearestStationDistanceMiles: number | null;
-  stationsWithin1Mile: number | null;
-  nearestStationName: string | null;
-  nearestStationAgency: string | null;
-  stationsInTract: RailStationSummary[];
-  source: string;
-}
-
-interface GroceryAccess {
-  geoid: string;
-  nearestStoreDistanceMiles: number | null;
-  storesWithin1Mile: number | null;
-  source: string;
-}
-
-interface HospitalAccess {
-  geoid: string;
-  nearestHospitalDistanceMiles: number | null;
-  hospitalsWithin5Miles: number | null;
-  source: string;
-}
-
-interface ParkAccess {
-  geoid: string;
-  nearestParkDistanceMiles: number | null;
-  parksWithin1Mile: number | null;
-  source: string;
-}
-
-interface FloodRisk {
-  geoid: string;
-  pctAreaSfha: number | null;
-  isHighRisk: "yes" | "no" | "not_determined";
-  source: string;
-  retrievedAt: string;
-}
-
-interface NearestSchool {
-  name: string | null;
-  designation: string | null;
-  distanceMiles: number | null;
-}
-
-interface SchoolAccess {
-  geoid: string;
-  elementary: NearestSchool;
-  middle: NearestSchool;
-  high: NearestSchool;
-  source: string;
-  schoolYear: string | null;
-}
-
-interface MarketMetrics {
-  geoid: string;
-  zip: string | null;
-  homeValue: number | null;
-  pctAppreciation1yr: number | null;
-  pctAppreciation5yr: number | null;
-  rent: number | null;
-  rentYieldPct: number | null;
-  dataMonth: string | null;
-  source: string;
-}
-
-interface CrimeRates {
-  geoid: string;
-  agencyName: string | null;
-  isSheriffFallback: boolean;
-  violentRatePer1000: number | null;
-  propertyRatePer1000: number | null;
-  crimeIndex: number | null;
-  crimeRiskBand: "low" | "moderate" | "high" | "very_high" | null;
-  year: number | null;
-  source: string;
-}
-
-function formatCurrency(value: number | null, notAvailable: string): string {
-  if (value === null) return notAvailable;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatPercent(value: number | null, notAvailable: string): string {
-  if (value === null) return notAvailable;
-  return `${value.toFixed(1)}%`;
-}
-
-function formatSignedPercent(value: number | null, notAvailable: string): string {
-  if (value === null) return notAvailable;
-  const sign = value >= 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}%`;
-}
-
-function formatNumber(value: number | null, notAvailable: string): string {
-  if (value === null) return notAvailable;
-  return value.toLocaleString("en-US");
-}
-
-function formatPopulationChange(
-  change: number | null,
-  pctChange: number | null,
-  notAvailable: string
-): string {
-  if (change === null || pctChange === null) return notAvailable;
-  const sign = change >= 0 ? "+" : "";
-  return `${sign}${change.toLocaleString("en-US")} (${sign}${pctChange.toFixed(1)}%)`;
-}
-
-function formatMiles(distanceMiles: number | null, notAvailable: string): string {
-  if (distanceMiles === null) return notAvailable;
-  return `${distanceMiles.toFixed(1)} mi`;
-}
-
-function formatStationName(name: string | null, agency: string | null): string {
-  if (!name) return "";
-  return agency ? `${name} (${agency})` : name;
-}
-
-function formatDate(isoString: string): string {
-  return isoString.slice(0, 10);
-}
-
-function formatRate(value: number | null, suffix: string, notAvailable: string): string {
-  if (value === null) return notAvailable;
-  return `${value.toFixed(1)} ${suffix}`;
-}
-
-// ISBE's own rating terms (Exemplary...Intensive) aren't self-explanatory to
-// someone unfamiliar with Illinois school accountability — mapped here to a
-// plain-language A-F grade (same 5 tiers, best to worst) with a traffic-
-// light color, which is what's shown as the primary rating. The original
-// ISBE term is still shown in small print underneath for transparency.
-const DESIGNATION_TO_GRADE: Record<string, { letter: string; labelKey: string; badgeClass: string }> = {
-  Exemplary: { letter: "A", labelKey: "gradeExcellent", badgeClass: "bg-emerald-500/20 text-emerald-300" },
-  Commendable: { letter: "B", labelKey: "gradeAboveAverage", badgeClass: "bg-teal-500/20 text-teal-300" },
-  Targeted: { letter: "C", labelKey: "gradeAverage", badgeClass: "bg-amber-500/20 text-amber-300" },
-  Comprehensive: { letter: "D", labelKey: "gradeBelowAverage", badgeClass: "bg-orange-500/20 text-orange-300" },
-  Intensive: { letter: "F", labelKey: "gradeNeedsImprovement", badgeClass: "bg-rose-500/20 text-rose-300" },
-};
-
-function schoolGrade(designation: string | null): { letter: string; labelKey: string; badgeClass: string } | null {
-  return designation ? (DESIGNATION_TO_GRADE[designation] ?? null) : null;
-}
-
-// The emoji themselves double as the "colored dot" — Low/Moderate/High/Very
-// High map to the same green-to-red progression used elsewhere in the panel.
-const CRIME_RISK_BAND_STYLE: Record<
-  "low" | "moderate" | "high" | "very_high",
-  { emoji: string; labelKey: string; badgeClass: string }
-> = {
-  low: { emoji: "🟢", labelKey: "low", badgeClass: "bg-emerald-500/20 text-emerald-300" },
-  moderate: { emoji: "🟡", labelKey: "moderate", badgeClass: "bg-amber-500/20 text-amber-300" },
-  high: { emoji: "🟠", labelKey: "high", badgeClass: "bg-orange-500/20 text-orange-300" },
-  very_high: { emoji: "🔴", labelKey: "very_high", badgeClass: "bg-rose-500/20 text-rose-300" },
-};
 
 export default function TractPanel({
   selectedTract,
@@ -297,6 +130,13 @@ export default function TractPanel({
               <dd className="text-lg text-slate-100">{selectedTract.countyName}</dd>
             </div>
           </dl>
+
+          <ReportGenerator
+            selectedTract={selectedTract}
+            investmentGradeResult={investmentGradeResult}
+            investmentGradeScores={investmentGradeScores}
+            investmentGradeWeights={investmentGradeWeights}
+          />
 
           <CollapsibleSection
             title={t("panel.investmentGradeTitle")}
