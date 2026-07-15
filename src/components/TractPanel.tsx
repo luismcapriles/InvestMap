@@ -3,6 +3,7 @@
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useTractLayer } from "@/hooks/useTractLayer";
 import CollapsibleSection from "./CollapsibleSection";
+import InfoButton from "./InfoButton";
 import type { SelectedTract } from "./MapView";
 import {
   INVESTMENT_GRADE_BAND_COLORS,
@@ -31,12 +32,22 @@ import {
   type GroceryAccess,
   type HospitalAccess,
   type MarketMetrics,
+  type MunicipalityInfo,
   type OpportunityZone,
   type ParkAccess,
   type RailAccess,
   type SchoolAccess,
 } from "@/lib/tractData";
 import ReportGenerator from "./ReportGenerator";
+
+/** Zoning/municipal codes have no dataset or API (250+ municipalities
+ * across five counties, each set only in that town's own prose ordinance)
+ * — a search link is the only thing that can be RELIABLY built for every
+ * municipality, unlike guessing at a specific code host's URL pattern
+ * (which varies by town and is often wrong). */
+function zoningSearchUrl(searchText: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(searchText)}`;
+}
 
 interface TractPanelProps {
   selectedTract: SelectedTract | null;
@@ -79,6 +90,9 @@ export default function TractPanel({
     0
   );
 
+  const municipality = useTractLayer<MunicipalityInfo>(
+    geoid ? `/api/tracts/${geoid}/municipality` : null
+  );
   const demographics = useTractLayer<Demographics>(
     geoid ? `/api/tracts/${geoid}/demographics` : null
   );
@@ -129,6 +143,46 @@ export default function TractPanel({
               <dt className="text-xs text-slate-400">{t("panel.county")}</dt>
               <dd className="text-lg text-slate-100">{selectedTract.countyName}</dd>
             </div>
+            <div>
+              <dt className="flex items-center text-xs text-slate-400">
+                {t("panel.municipalityLabel")}
+                <InfoButton textKey="info.zoning" />
+              </dt>
+              {municipality.isLoading && (
+                <dd className="text-sm text-slate-400">{t("panel.loadingMunicipality")}</dd>
+              )}
+              {(municipality.result?.status === "unavailable" ||
+                municipality.result?.status === "error") && (
+                <dd className="text-sm text-slate-400">{t("panel.municipalityUnavailable")}</dd>
+              )}
+              {municipality.result?.status === "loaded" && (
+                <>
+                  <dd className="text-lg text-slate-100">
+                    {municipality.result.data.municipalityName ?? t("panel.municipalityUnincorporated")}
+                  </dd>
+                  <dd className="mt-1">
+                    <a
+                      href={zoningSearchUrl(
+                        municipality.result.data.municipalityName
+                          ? `${municipality.result.data.municipalityName} Illinois zoning municipal code`
+                          : `${selectedTract.countyName} County Illinois zoning code`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-sky-400 hover:text-sky-300 hover:underline"
+                    >
+                      {municipality.result.data.municipalityName
+                        ? t("panel.zoningCodeLinkLabel", {
+                            municipality: municipality.result.data.municipalityName,
+                          })
+                        : t("panel.zoningCodeLinkLabelUnincorporated", {
+                            county: selectedTract.countyName,
+                          })}
+                    </a>
+                  </dd>
+                </>
+              )}
+            </div>
           </dl>
 
           <ReportGenerator
@@ -141,6 +195,7 @@ export default function TractPanel({
           <CollapsibleSection
             title={t("panel.investmentGradeTitle")}
             infoTextKey="info.investmentGrade"
+            defaultOpen={false}
             headline={
               !investmentGradeLoading ? (
                 investmentGradeResult?.letterGrade ? (
@@ -200,7 +255,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.opportunityZoneTitle")} infoTextKey="info.opportunityZone">
+          <CollapsibleSection title={t("panel.opportunityZoneTitle")} infoTextKey="info.opportunityZone" defaultOpen={false}>
             {opportunityZone.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingOpportunityZone")}</p>
             )}
@@ -242,7 +297,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.railAccessTitle")}>
+          <CollapsibleSection title={t("panel.railAccessTitle")} defaultOpen={false}>
             {railAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingRailAccess")}</p>
             )}
@@ -295,7 +350,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.groceryAccessTitle")} infoTextKey="info.grocery">
+          <CollapsibleSection title={t("panel.groceryAccessTitle")} infoTextKey="info.grocery" defaultOpen={false}>
             {groceryAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingGroceryAccess")}</p>
             )}
@@ -326,7 +381,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.hospitalAccessTitle")} infoTextKey="info.hospital">
+          <CollapsibleSection title={t("panel.hospitalAccessTitle")} infoTextKey="info.hospital" defaultOpen={false}>
             {hospitalAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingHospitalAccess")}</p>
             )}
@@ -357,7 +412,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.parkAccessTitle")} infoTextKey="info.park">
+          <CollapsibleSection title={t("panel.parkAccessTitle")} infoTextKey="info.park" defaultOpen={false}>
             {parkAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingParkAccess")}</p>
             )}
@@ -388,7 +443,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.floodRiskTitle")} infoTextKey="info.flood">
+          <CollapsibleSection title={t("panel.floodRiskTitle")} infoTextKey="info.flood" defaultOpen={false}>
             {floodRisk.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingFloodRisk")}</p>
             )}
@@ -426,7 +481,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.schoolRatingsTitle")} infoTextKey="info.school">
+          <CollapsibleSection title={t("panel.schoolRatingsTitle")} infoTextKey="info.school" defaultOpen={false}>
             {schoolAccess.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingSchoolAccess")}</p>
             )}
@@ -481,7 +536,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.marketMetricsTitle")} infoTextKey="info.marketMetrics">
+          <CollapsibleSection title={t("panel.marketMetricsTitle")} infoTextKey="info.marketMetrics" defaultOpen={false}>
             {marketMetrics.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingMarketMetrics")}</p>
             )}
@@ -545,6 +600,7 @@ export default function TractPanel({
           <CollapsibleSection
             title={t("panel.crimeTitle")}
             infoTextKey="info.crime"
+            defaultOpen={false}
             headline={
               crimeRates.result?.status === "loaded" && crimeRates.result.data.crimeRiskBand ? (
                 <span
@@ -605,7 +661,7 @@ export default function TractPanel({
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection title={t("panel.demographicsTitle")}>
+          <CollapsibleSection title={t("panel.demographicsTitle")} defaultOpen={false}>
             {demographics.isLoading && (
               <p className="text-sm text-slate-400">{t("panel.loadingDemographics")}</p>
             )}

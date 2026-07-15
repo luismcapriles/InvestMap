@@ -72,7 +72,7 @@ export function buildReportText(
 
   const sections: string[] = [];
 
-  sections.push(`${t("report.promptHeader")}\n\n${prompt}`);
+  sections.push(prompt);
   sections.push(`--- ${t("report.promptFooter")} ---`);
 
   sections.push(

@@ -6,6 +6,13 @@
  * data differently. Field names match each layer's own API route exactly.
  */
 
+export interface MunicipalityInfo {
+  geoid: string;
+  /** Dominant municipality name (Phase 3g crosswalk), or null when the
+   * tract fell back to its county — an unincorporated area. */
+  municipalityName: string | null;
+}
+
 export interface Demographics {
   geoid: string;
   medianHouseholdIncome: number | null;
