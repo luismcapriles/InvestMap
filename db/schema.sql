@@ -1,5 +1,23 @@
 -- InvestMap CAP schema. Safe to re-run: every statement is idempotent.
 
+-- SECURITY: every table in the public schema must have Row-Level Security
+-- (RLS) enabled, with NO policies defined. This app never talks to
+-- Postgres through Supabase's PostgREST/anon-key REST API — every read and
+-- write goes through the direct table-owning Postgres connection
+-- (src/lib/db.ts, PGHOST/PGUSER/PGPASSWORD), which bypasses RLS entirely
+-- (table owners always bypass RLS unless FORCE ROW LEVEL SECURITY is set,
+-- which this project deliberately does not use). So enabling RLS with zero
+-- policies means: our app keeps working completely unchanged, while
+-- PostgREST/anon-key access — which Supabase auto-exposes for every public
+-- table by default — is denied outright.
+--
+-- Any NEW table added to this file needs its own
+-- `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` line right after its
+-- CREATE TABLE (see the pattern below on every table). As a safety net, the
+-- catch-all block at the very end of this file also re-applies RLS to
+-- every table in the public schema on each re-run of `npm run db:migrate`,
+-- so a forgotten line here is not a silent gap.
+
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 -- One row per Census tract. Every future data layer joins to this by GEOID.
@@ -12,6 +30,8 @@ CREATE TABLE IF NOT EXISTS tracts (
   geom GEOMETRY(MultiPolygon, 4326) NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE tracts ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS tracts_geom_idx ON tracts USING GIST (geom);
 
@@ -39,6 +59,8 @@ CREATE TABLE IF NOT EXISTS acs_demographics (
   source TEXT NOT NULL DEFAULT 'U.S. Census Bureau, American Community Survey 5-Year Estimates',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE acs_demographics ENABLE ROW LEVEL SECURITY;
 
 -- Adds the Phase 3a columns above to a database that already ran the Phase 2
 -- version of this file (CREATE TABLE IF NOT EXISTS is a no-op there).
@@ -73,6 +95,8 @@ CREATE TABLE IF NOT EXISTS opportunity_zones (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE opportunity_zones ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS vintage TEXT;
 ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS source_kind TEXT;
 ALTER TABLE opportunity_zones ADD COLUMN IF NOT EXISTS coverage_date TEXT;
@@ -91,6 +115,8 @@ CREATE TABLE IF NOT EXISTS rail_stations (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE rail_stations ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS rail_stations_geom_idx ON rail_stations USING GIST (geom);
 
 -- Layer 3b: per-tract rail access, keyed by GEOID. Distance/count are
@@ -105,6 +131,8 @@ CREATE TABLE IF NOT EXISTS rail_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE rail_access ENABLE ROW LEVEL SECURITY;
 
 -- Layer 4: OpenStreetMap-derived places, starting with grocery stores
 -- (shop=supermarket, shop=grocery). Same "point layer + nearest distance"
@@ -121,6 +149,8 @@ CREATE TABLE IF NOT EXISTS grocery_stores (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE grocery_stores ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS grocery_stores_geom_idx ON grocery_stores USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS grocery_access (
@@ -131,6 +161,8 @@ CREATE TABLE IF NOT EXISTS grocery_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE grocery_access ENABLE ROW LEVEL SECURITY;
 
 -- Layer 4b: hospitals (amenity=hospital). Hospitals are sparse, so their
 -- per-tract "nearby count" uses a 5-mile radius instead of grocery/rail's 1
@@ -143,6 +175,8 @@ CREATE TABLE IF NOT EXISTS hospitals (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE hospitals ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS hospitals_geom_idx ON hospitals USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS hospital_access (
@@ -153,6 +187,8 @@ CREATE TABLE IF NOT EXISTS hospital_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE hospital_access ENABLE ROW LEVEL SECURITY;
 
 -- Layer 4c: parks (leisure=park). Parks are areas in OSM, not points — we
 -- store the centroid Overpass reports for each park's way/relation (its
@@ -167,6 +203,8 @@ CREATE TABLE IF NOT EXISTS parks (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE parks ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS parks_geom_idx ON parks USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS park_access (
@@ -177,6 +215,8 @@ CREATE TABLE IF NOT EXISTS park_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE park_access ENABLE ROW LEVEL SECURITY;
 
 -- Layer 5: FEMA flood hazard zones (raw polygons from the National Flood
 -- Hazard Layer). Unlike every layer above, this one is used as a POLYGON
@@ -207,6 +247,8 @@ CREATE TABLE IF NOT EXISTS flood_zones (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE flood_zones ENABLE ROW LEVEL SECURITY;
 
 -- Adds gfid to a database that already ran an earlier version of this table
 -- (CREATE TABLE IF NOT EXISTS is a no-op there). Nullable here since ALTER
@@ -239,6 +281,8 @@ CREATE TABLE IF NOT EXISTS flood_risk (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE flood_risk ENABLE ROW LEVEL SECURITY;
+
 -- Layer 6: ISBE-rated public schools (point layer), same "point layer +
 -- nearest distance" shape as rail/grocery/hospital/park above, except the
 -- point itself also carries the rating. level is restricted to the three
@@ -265,6 +309,8 @@ CREATE TABLE IF NOT EXISTS schools (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE schools ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS schools_geom_idx ON schools USING GIST (geom);
 
 CREATE INDEX IF NOT EXISTS schools_level_idx ON schools (level);
@@ -284,6 +330,8 @@ CREATE TABLE IF NOT EXISTS school_access (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE school_access ENABLE ROW LEVEL SECURITY;
 
 -- Layer 7: Zillow ZIP-level home value & rent indexes (ZHVI/ZORI). Stored
 -- per ZIP, never per tract — Zillow only publishes these at ZIP
@@ -307,6 +355,8 @@ CREATE TABLE IF NOT EXISTS zip_metrics (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE zip_metrics ENABLE ROW LEVEL SECURITY;
+
 -- Layer 7b: each tract's DOMINANT ZIP, keyed by GEOID — the ZIP with the
 -- largest share of THAT TRACT's own residential addresses (not the ZIP's),
 -- from HUD's official USPS ZIP-to-Census-Tract crosswalk (the "tract-zip"
@@ -321,6 +371,8 @@ CREATE TABLE IF NOT EXISTS tract_zip_crosswalk (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE tract_zip_crosswalk ENABLE ROW LEVEL SECURITY;
 
 -- Layer 7c: per-tract computed market metrics (Part 2), keyed by GEOID —
 -- derived from tract_zip_crosswalk + zip_metrics, not stored redundantly
@@ -339,6 +391,8 @@ CREATE TABLE IF NOT EXISTS market_metrics (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE market_metrics ENABLE ROW LEVEL SECURITY;
 
 -- Layer 8: FBI agency-level crime data (Part 1a) — one row per Illinois
 -- law enforcement agency whose county overlaps our five counties, for the
@@ -365,6 +419,8 @@ CREATE TABLE IF NOT EXISTS fbi_agencies (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE fbi_agencies ENABLE ROW LEVEL SECURITY;
+
 -- Layer 8b: TIGER incorporated place boundaries (Part 1a, spatial reference
 -- layer) — the "which municipality is this tract mostly in" input for the
 -- crosswalk below. Loaded for the whole state (not just our five counties)
@@ -378,6 +434,8 @@ CREATE TABLE IF NOT EXISTS places (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE places ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS places_geom_idx ON places USING GIST (geom);
 
@@ -408,6 +466,8 @@ CREATE TABLE IF NOT EXISTS tract_agency_crosswalk (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE tract_agency_crosswalk ENABLE ROW LEVEL SECURITY;
 
 -- Adds is_sheriff_fallback to a database that already ran an earlier
 -- version of this table (CREATE TABLE IF NOT EXISTS is a no-op there).
@@ -441,6 +501,8 @@ CREATE TABLE IF NOT EXISTS crime_rates (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE crime_rates ENABLE ROW LEVEL SECURITY;
+
 -- Adds columns to a database that already ran an earlier version of this
 -- table (CREATE TABLE IF NOT EXISTS is a no-op there).
 ALTER TABLE crime_rates ADD COLUMN IF NOT EXISTS is_sheriff_fallback BOOLEAN NOT NULL DEFAULT false;
@@ -470,6 +532,8 @@ CREATE TABLE IF NOT EXISTS chicago_overlay_loads (
   pulled_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE chicago_overlay_loads ENABLE ROW LEVEL SECURITY;
+
 -- Layer 9a: Chicago reported crimes ("Crimes - 2001 to Present"), last N
 -- months only. id is the Socrata dataset's own row id (stable across runs).
 CREATE TABLE IF NOT EXISTS chicago_crimes (
@@ -483,6 +547,8 @@ CREATE TABLE IF NOT EXISTS chicago_crimes (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE chicago_crimes ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS chicago_crimes_geom_idx ON chicago_crimes USING GIST (geom);
 
@@ -499,6 +565,8 @@ CREATE TABLE IF NOT EXISTS chicago_permits (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE chicago_permits ENABLE ROW LEVEL SECURITY;
+
 CREATE INDEX IF NOT EXISTS chicago_permits_geom_idx ON chicago_permits USING GIST (geom);
 
 -- Layer 9c: Chicago building/code violations ("Building Violations"), last
@@ -512,6 +580,8 @@ CREATE TABLE IF NOT EXISTS chicago_violations (
   source TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE chicago_violations ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS chicago_violations_geom_idx ON chicago_violations USING GIST (geom);
 
@@ -551,8 +621,25 @@ CREATE TABLE IF NOT EXISTS investment_grade (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE investment_grade ENABLE ROW LEVEL SECURITY;
+
 -- Adds columns to a database that already ran the Part 1 version of this
 -- table (CREATE TABLE IF NOT EXISTS is a no-op there).
 ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS grade_score NUMERIC;
 ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS letter_grade TEXT;
 ALTER TABLE investment_grade ADD COLUMN IF NOT EXISTS completeness_pct NUMERIC;
+
+-- Catch-all safety net: ensures RLS is enabled (still with no policies) on
+-- every table in the public schema, including any added above without its
+-- own ALTER TABLE ... ENABLE ROW LEVEL SECURITY line. Re-running this file
+-- (npm run db:migrate) after adding a new CREATE TABLE is enough to close
+-- it off from PostgREST/anon-key access too — enabling RLS on an
+-- already-enabled table is a harmless no-op, so this is safe on every run.
+DO $$
+DECLARE
+  tbl RECORD;
+BEGIN
+  FOR tbl IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl.tablename);
+  END LOOP;
+END $$;
