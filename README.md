@@ -115,6 +115,37 @@ Then open **http://localhost:3000**.
 - [ ] Clicking a tract shows income / % owner-occupied / % vacant / population / % Hispanic-Latino, with a source and year line
 - [ ] The language toggle switches both the tract details and demographics labels
 
+## Keeping the database awake (heartbeat)
+
+Supabase pauses free-tier projects after 7 days with no database activity.
+A GitHub Actions workflow (`.github/workflows/keep-alive.yml`) runs a small,
+real query (`SELECT count(*) FROM tracts`) against the database roughly
+every 1-3 days, so the project never goes idle. It connects directly to
+Postgres with the same `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`/`PGDATABASE`
+credentials the app itself uses — not Supabase's REST API, which RLS
+locks down and wouldn't count as real activity anyway.
+
+**Setup:** in the GitHub repo, go to **Settings > Secrets and variables >
+Actions** and add five repository secrets with those same five names and
+the same values as your `.env.local`.
+
+**To run it manually** (e.g. right after setting it up, to confirm it
+works): go to the **Actions** tab on GitHub, click **Keep Supabase
+database alive** in the left sidebar, click **Run workflow** (top right),
+then **Run workflow** again in the dropdown. A successful run shows a
+green checkmark and its log ends with a line like `Heartbeat OK at
+2026-07-23T08:13:00Z: tracts table has 1950 rows.` If it fails, GitHub
+emails the address on your GitHub account.
+
+**Two things that can quietly break it:**
+1. If you ever rotate your database password in Supabase, update the
+   `PGPASSWORD` secret in GitHub too — the old one will make the workflow
+   fail (and email you).
+2. GitHub automatically disables scheduled workflows on repos with no
+   commits for about 60 days. If this repo goes dormant that long, the
+   heartbeat itself stops running silently — check the Actions tab if
+   you're ever unsure it's still active.
+
 ## Data sources
 
 - **Tract boundaries:** U.S. Census Bureau TIGERweb (`Census Tracts` layer,
