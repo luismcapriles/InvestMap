@@ -155,6 +155,10 @@
     "english": "English",
     "spanish": "Spanish"
   },
+  "auth": {
+    "signInSubtitle": "Sign in to access the map",
+    "userMenuLabel": "Account"
+  },
   "layers": {
     "panelTitle": "Chicago Overlays",
     "investmentGrade": "Investment Grade",

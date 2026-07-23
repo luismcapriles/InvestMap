@@ -155,6 +155,10 @@
     "english": "Inglés",
     "spanish": "Español"
   },
+  "auth": {
+    "signInSubtitle": "Inicia sesión para acceder al mapa",
+    "userMenuLabel": "Cuenta"
+  },
   "layers": {
     "panelTitle": "Capas de Chicago",
     "investmentGrade": "Calificación de Inversión",

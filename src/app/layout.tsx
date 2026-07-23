@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import ClerkLocalizedProvider from "@/components/ClerkLocalizedProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +30,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="flex h-full flex-col bg-slate-950 text-slate-100">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <ClerkLocalizedProvider>{children}</ClerkLocalizedProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

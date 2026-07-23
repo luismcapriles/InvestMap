@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { UserButton } from "@clerk/nextjs";
 import MapView, { type LocatedTract, type SearchedLocation, type SelectedTract } from "@/components/MapView";
 import TractPanel from "@/components/TractPanel";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -190,6 +191,9 @@ export default function Home() {
         <div className="flex flex-1 items-center justify-end gap-4">
           <SearchBar onSelectLocation={handleSelectLocation} onClear={handleClearSearch} />
           <LanguageToggle />
+          <div aria-label={t("auth.userMenuLabel")}>
+            <UserButton appearance={{ elements: { userButtonAvatarBox: "h-8 w-8" } }} />
+          </div>
         </div>
       </header>
 
